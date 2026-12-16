@@ -21,19 +21,19 @@ A Claude Code plugin. It brings the idea of the Persistent mode in ChatGPT's GPT
 ![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when its 24 hours are up.](assets/flow.svg)
 
 1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
-2. Send a request. A run starts on it (green, with 🔁) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit, and the plugin holds the run to it. Claude cannot finish until the limit's last minutes; if it thinks it is done sooner, it writes you a short note, ends its turn, and "keep going" sends it back for another round. When the limit passes, one message says so and the run ends.
+2. Send a request. A run starts on it (green, with 🔁) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit and plans to use most of it on the quality of the result. Each "keep going" says how much of it is left, and when it passes, one message says so and the run ends.
 3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
 Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was.
 
 ## What Claude gets while a run is on
 
-- **Instructions** with the request that starts a run (and again after a compaction), so they arrive even in the middle of a conversation: spend the 24-hour budget on the strongest result, picture the user replying "continue" and take that next step now, record a limit the user names, and the deadline in UTC.
+- **Instructions** with the request that starts a run (and again after a compaction), so they arrive even in the middle of a conversation: quality comes first, so spend the time on the strongest result and stop only when more time would not improve it; picture the user replying "continue" and take that next step now; record a limit the user names and use most of it; work in rounds across turns, looking back between them; and the deadline in UTC.
 - **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next.
 - **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC.
 - **Thinking at the highest effort** on every request of the run, Claude's own and its "keep going" turns alike.
 - **"keep going"**: each turn that ends is followed by one, so the work continues across turns. Under a limit you named, it also says how much time is left.
-- **A time limit** you name, recorded with `persistent_limit`: finishing before its last minutes (the last minute, or the last twentieth of a longer limit) is refused, and once it passes, tool results tell Claude to wrap up. Tell Claude to stop sooner and it moves the limit to now; the button or Esc stops a run at any time.
+- **A time limit** you name, recorded with `persistent_limit`: each "keep going" says how much of it is left, a rest stops at it, and when it passes the run ends with one message. Finishing sooner stays Claude's call.
 - **Finishing** with the `persistent_complete` tool once the request is done; Claude then gives its final answer.
 - **Resting** with `persistent_rest` while a build or a job runs, without using tokens; the run wakes Claude when the time is up.
 

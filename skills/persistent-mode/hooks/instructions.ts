@@ -4,8 +4,9 @@
 // ChatGPT's GPT-6.3 Astra: spend the time budget on the strongest result,
 // check it the way it is most likely to fail, and stop only when more time
 // would not improve it. The last part describes how this plugin keeps the
-// session going. A limit the user names is the session's to keep, not the
-// model's: Claude records it, and the plugin holds the run to it.
+// session going. A limit the user names is recorded with persistent_limit, so
+// that each "keep going" can say how much of it is left and the run can end
+// when it passes.
 
 import type { PersistentRun } from '../types'
 import { MIN, offsetLabel, stampUtc } from './time'
@@ -19,11 +20,11 @@ export type ToolNames = { complete: string; rest: string; limit: string }
 
 export const instructions = (run: PersistentRun, tz: number, { complete, rest, limit }: ToolNames) => `# Persistent mode
 
-This request comes with a 24-hour time budget. Spend it on the strongest result you can reach: keep building, checking and refining, and do not settle for the first version that works.
+This request comes with a 24-hour time budget. Spend it on the strongest result you can reach: keep building, checking and refining, and do not settle for the first version that works. Quality comes first: while the result could still get better, keep improving it, and stop only when more time would not make it better.
 
 When you are about to stop, picture the user replying with one word: "continue". Whatever you would do next in that case, do it now, as long as it serves the request.
 
-If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. The session then holds the run to it: each turn you end before it is followed by "keep going", finishing is accepted only in its last minutes, and a message says when it has passed.
+If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. That limit is the time the user gave you for this request: plan to use most of it to raise the quality, and finish before it passes.
 
 The <current_time_reminder> after each tool result tells you the time. Read every time against it.
 
@@ -42,6 +43,8 @@ While you work, and again before you finish, look for evidence on each of these.
 ## How this session keeps going
 
 - Ending your turn does not end the request. Each turn you end is followed by an automatic "keep going", until you call \`${complete}\` or the deadline passes; then a message says so.
+- So a long task can go in rounds: when a round is done, look back at the result against the checks, tell the user in a few lines where it stands and what comes next, and end your turn. The next round starts with "keep going".
+- With a limit recorded, each "keep going" says how much of it is left, and when it passes, a message says so and the run ends.
 - When the request is done, call \`${complete}\`, then give the user your final answer and end your turn.
 - To wait on something outside your control (a long build, a scheduled job, a rate limit), call \`${rest}\` with the minutes to wait. The session rests without using tokens and wakes you with "keep going".
 - These tools may be deferred: load them with ToolSearch (\`select:${complete},${rest},${limit}\`) when you need them.
@@ -49,7 +52,7 @@ While you work, and again before you finish, look for evidence on each of these.
 
 The user's time zone is ${offsetLabel(tz)}.
 
-The deadline for this request is ${stampUtc(run.endAt)}.`
+The deadline for this request is ${stampUtc(run.endAt)}.${run.limitAt > 0 ? `\n\nThe limit the user named, as recorded, is ${stampUtc(run.limitAt)}.` : ''}`
 
 /** The time line after tool results and in every "keep going". */
 export const reminder = (now: number) => `<current_time_reminder>It is ${stampUtc(now)}.</current_time_reminder>`
@@ -75,25 +78,11 @@ export const keepGoing = (now: number, why?: string, limitAt = 0) =>
   [`keep going${why ? ` (${why})` : ''}`, reminder(now), ...(limitAt > now ? [timeLeft(now, limitAt)] : [])].join('\n\n')
 
 /** What persistent_limit answers once the limit is recorded. */
-export const limitSet = (limitAt: number, opensAt: number, isCapped: boolean, complete: string) =>
+export const limitSet = (limitAt: number, isCapped: boolean) =>
   [
     `Limit recorded: until ${stampUtc(limitAt)}${isCapped ? ', the 24-hour deadline, which a run cannot pass' : ''}.`,
-    `Until then each turn you end is followed by "keep going", and \`${complete}\` is accepted from ${stampUtc(opensAt)}.`,
-    'When the limit passes, a message says so and the run ends.',
+    'Each "keep going" will say how much of it is left; when it passes, a message says so and the run ends.',
   ].join(' ')
-
-/** What persistent_complete answers before the user's limit. */
-export const notYet = (now: number, limitAt: number, opensAt: number) =>
-  [
-    `Not yet: the limit the user named runs until ${stampUtc(limitAt)}, ${minutesLeft(limitAt - now)} from now, and finishing is accepted from ${stampUtc(opensAt)}.`,
-    'Look back at what you have against the checks and decide what would improve it most.',
-    'Write the user a short note of what you found and what you will do next, then end your turn: a "keep going" follows with the time left.',
-    'If the user has since told you to stop, record that first with until "now".',
-  ].join(' ')
-
-/** The line tool results carry once the user's limit has passed in the middle of a turn. */
-export const wrapUp = (limitAt: number, complete: string) =>
-  `The limit the user named passed at ${stampUtc(limitAt)}. Wrap up now: call \`${complete}\`, then give the user your final answer.`
 
 export const completeSchema = {
   type: 'object',
@@ -111,7 +100,7 @@ export const limitSchema = {
     until: {
       type: 'string',
       description:
-        'Or the time the limit ends, in ISO 8601 with its offset, such as 2026-12-16T17:00:00+09:00: for "until 5:00", or to move the limit when the user changes it. "now" when the user tells you to stop.',
+        'Or the time the limit ends, in ISO 8601 with its offset, such as 2026-12-16T17:00:00+09:00: for "until 5:00", or to move the limit when the user changes it.',
     },
   },
 } as const

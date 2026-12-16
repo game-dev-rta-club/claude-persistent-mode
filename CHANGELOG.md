@@ -6,8 +6,9 @@ Brought closer to how Persistent mode works in Codex.
 
 - The button now keeps Persistent mode on until you turn it off, and each request runs with 24 hours of its own. A message sent during a run joins it without moving its deadline.
 - The 24 hours are a fixed ceiling. A run that reaches them ends with one message saying so, instead of a demand for a final report; nothing is cut short.
-- A shorter limit you name in the request ("in at most 15 minutes") is now held by the plugin instead of left to Claude: Claude records it with `persistent_limit`, which replaces `persistent_deadline`. Finishing is refused until the limit's last minutes, so a run that thinks it is done early writes a short note, ends its turn, and goes on with "keep going", which says how much time is left. When the limit passes, one message says so and the run ends. Telling Claude to stop sooner moves the limit to now.
-- Finishing is one call: `persistent_complete` ends the run at once, with no questions and no sending back (under a limit you named, from its last minutes). The seven checks for a result are part of the instructions instead, for Claude to use while it works.
+- A shorter limit you name in the request ("in at most 15 minutes") is recorded by Claude with `persistent_limit`, which replaces `persistent_deadline`. Each "keep going" says how much of it is left, a rest stops at it, and when it passes, one message says so and the run ends.
+- The instructions put quality first: use the time while the result can still get better, use most of a limit you name, and work in rounds across turns, looking back at the result and telling you where it stands before each "keep going".
+- Finishing is one call: `persistent_complete` ends the run at once, with no questions and no sending back. The seven checks for a result are part of the instructions instead, for Claude to use while it works.
 - Times are given in UTC, `It is … UTC.` after each tool result, and the instructions name your time zone once.
 - Requests of a run think at the highest effort.
 - Esc, a refusal or three API errors in a row end a run; with the mode on, your next request starts a new one.
