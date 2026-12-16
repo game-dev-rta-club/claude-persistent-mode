@@ -205,7 +205,10 @@ async function sendKeepGoing($: EngineInterface, why?: string): Promise<void> {
   if (now >= endOf(run)) return timeUp($)
   if (!(await isIdle($))) return retryLater($, () => sendKeepGoing($, why))
   await setRun($, r => ({ ...r, rounds: r.rounds + 1, note: `sent keep going #${r.rounds + 1}` }))
-  await $.prompt.submit({ text: keepGoing(now, why, run.limitAt) })
+  // The plugin's own prompt skips its prompt.submit hook, so after a
+  // compaction the instructions go in the "keep going" itself.
+  const text = keepGoing(now, why, run.limitAt)
+  await $.prompt.submit({ text: run.isBriefed ? text : [text, await briefing($)].join('\n\n') })
 }
 
 function scheduleKeepGoing($: EngineInterface, ms: number, why?: string) {

@@ -566,6 +566,21 @@ test('after a compaction the instructions name the recorded limit', async ($, on
   expect(submitted.at(-1)).toContain('The limit the user named, as recorded, is 2026-12-16 07:15:00 UTC.')
 })
 
+test('after a compaction, the next "keep going" carries the instructions again, once', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'build it' } as never)
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'x', toolUses: [] }] } as never)
+  await $.turn.complete(done('t1'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toMatch(/^keep going\n\n<current_time_reminder>/)
+  expect(submitted.at(-1)).toContain('# Persistent mode')
+  await $.turn.complete(done('t2'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toMatch(/^keep going\n\n<current_time_reminder>[^<]*<\/current_time_reminder>$/)
+})
+
 test('a rest stops at the limit, and the limit message follows it', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
