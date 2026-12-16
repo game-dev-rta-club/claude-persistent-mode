@@ -93,6 +93,20 @@ const isPersonal = (kind: string | undefined) =>
 let wakeTimer: Timer | undefined
 let nextTimer: Timer | undefined
 
+/**
+ * True in a headless run (`claude -p`): it draws on no surface and has no one at
+ * the prompt, so nothing can follow a turn, and a run there lasts one turn.
+ * Read when needed, not at session.start: the desktop app is an SDK host that
+ * attaches its surface after the session starts.
+ */
+async function isHeadless($: EngineInterface) {
+  try {
+    return (await $.session.surfaces()).length === 0
+  } catch {
+    return false
+  }
+}
+
 // ---- helpers that need $ (top-level functions, as the engine requires) ----
 
 /** The local offset from UTC in minutes, from the system: the mod's own clock may not know it. */
@@ -145,7 +159,7 @@ async function briefing($: EngineInterface) {
   const tz = await read($, tzAtom)
   await setRun($, r => ({ ...r, isBriefed: true }))
 
-  return instructions(run, tz, NAMES)
+  return instructions(run, tz, NAMES, await isHeadless($))
 }
 
 /** The run is over: the mode stays on for the next request if the button turned it on. */
@@ -368,7 +382,7 @@ export const register: Register = on => {
     if (run.limitAt > 0 && now < opensAt(run)) {
       await setRun($, r => ({ ...r, note: 'finishing refused before the limit' }))
 
-      return { result: notYet(now, run.limitAt, opensAt(run)) }
+      return { result: notYet(now, run.limitAt, opensAt(run), await isHeadless($)) }
     }
     await endRun($, 'completed')
     $.ui.toast('∞ Persistent: done')
@@ -436,6 +450,11 @@ export const register: Register = on => {
     }
     if (e.reason === 'refusal') {
       await endRun($, 'stopped after a refusal')
+
+      return result
+    }
+    if (await isHeadless($)) {
+      await endRun($, 'the headless run ended with its turn')
 
       return result
     }

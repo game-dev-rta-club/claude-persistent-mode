@@ -15,7 +15,12 @@ const MIN = 60_000
 const engine = (on: On) => {
   const clock = mock.clock(on, { now: T0 })
   const submitted: string[] = []
-  const session = { status: 'idle' as 'idle' | 'busy' | 'waiting', platform: 'macos' as 'macos' | 'windows', isBroken: false }
+  const session = {
+    status: 'idle' as 'idle' | 'busy' | 'waiting',
+    platform: 'macos' as 'macos' | 'windows',
+    isBroken: false,
+    surfaces: ['desktop'] as string[],
+  }
   const commands: string[][] = []
   on('process.run', (_, e) => {
     const argv = (e as unknown as { argv: string[] }).argv
@@ -30,6 +35,7 @@ const engine = (on: On) => {
     return { value: { transcriptPath: '/t.jsonl', platform: session.platform, state: { status: session.status } } }
   })
   on('tool.register', (_, e) => ({ value: { tool: `mcp__persistent-mode__${e.name}` } }))
+  on('session.surfaces', () => ({ value: session.surfaces }) as never)
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('prompt.submit', (_, e) => {
@@ -108,6 +114,8 @@ test('the button turns it on; the request that starts a run carries the instruct
   expect(first).toContain("The user's time zone is UTC+09:00.")
   expect(first).toContain('the test most likely to make it fail')
   expect(first).toContain(`record it with \`${LIMIT}\``)
+  expect(first).toContain(`Each turn you end is followed by an automatic "keep going", until you call \`${COMPLETE}\` or the deadline (or the user's limit) passes`)
+  expect(first).not.toContain('headless')
   expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
 
   const tool = await $.tool.call({ tool: 'Bash', command: 'ls' })
@@ -608,4 +616,35 @@ test('the limit tool outside a run says so and changes nothing', async ($, on) =
   await press($)
   await $.prompt.submit({ text: 'no limit' } as never)
   expect(await finish($)).toContain('Done.')
+})
+
+test('a headless run (claude -p) lasts one turn: nothing is sent after it, and finishing early says to keep working', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  session.surfaces = []
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false } as never)
+  const { text } = await persistent($, 'polish it for at most 15 minutes')
+  expect(text).toContain('a headless run')
+  expect(text).not.toContain('Each turn you end is followed')
+  await limit($, { minutes: 15 })
+  await clock.advance(5 * MIN)
+  expect(await finish($)).toContain('do not end your turn')
+
+  await $.turn.complete(done('t1'))
+  await clock.advance(10 * MIN)
+  expect(keepGoings(submitted)).toBe(0)
+  expect(submitted.filter(t => t.includes('has passed')).length).toBe(0)
+  expect(await isRunning($)).toBe(false)
+})
+
+test('the desktop app starts like the SDK, with no surface yet, and still keeps going once its surface is attached', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  session.surfaces = []
+  await $.session.start({ cwd: '/', surface: null, isInteractive: false } as never)
+  session.surfaces = ['desktop']
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  expect(submitted.at(-1)).not.toContain('headless')
+  await $.turn.complete(done('t1'))
+  await clock.advance(1000)
+  expect(keepGoings(submitted)).toBe(1)
 })

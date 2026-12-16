@@ -37,6 +37,8 @@ Or skip the button: `/persistent <request>` runs that one request in Persistent 
 - **Finishing** with the `persistent_complete` tool once the request is done; Claude then gives its final answer.
 - **Resting** with `persistent_rest` while a build or a job runs, without using tokens; the run wakes Claude when the time is up.
 
+In a headless run (`claude -p "/persistent …"`), nothing can follow a turn, so a run lasts one turn there: Claude is told to work in it, and under a limit to keep working until finishing opens.
+
 The 24 hours are a ceiling for safety: they never move. A run that reaches them ends with one message telling Claude so, and no further "keep going"; nothing is cut short. Esc, a refusal, or three API errors in a row end a run too; with the mode on, your next request starts a new one.
 
 ## Install
