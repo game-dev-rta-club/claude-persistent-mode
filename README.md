@@ -50,7 +50,7 @@ The button appears in conversations you start afterwards. To use it in one proje
 ## Good to know
 
 - **A run can use a lot.** It keeps working for up to 24 hours, and every "keep going" is a full turn. Name a deadline when you do not need the whole day.
-- **It does not skip permission prompts.** When Claude needs your approval, the run waits for it like any other conversation.
+- **It does not skip permission prompts.** When Claude needs your approval, the run waits for it like any other conversation. "keep going" is sent only while the session is idle, so it never piles up behind a message that is already waiting.
 - **One run per conversation.** The button arms the next request in the conversation you click it in.
 - **A run survives a restart.** It is kept with the conversation: resume it, and an idle run carries on.
 - **Claude keeps a progress log,** `PERSISTENT_LOG.md`, in the working directory, so the work survives a compaction. Add it to `.gitignore` if you do not want it committed.
@@ -63,7 +63,7 @@ Rerun the install command to update; nothing updates on its own. See the [releas
 <summary>Install a specific release</summary>
 
 ```sh
-npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.1.1/skills/persistent-mode \
+npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.1.2/skills/persistent-mode \
   --agent claude-code --global --yes
 ```
 

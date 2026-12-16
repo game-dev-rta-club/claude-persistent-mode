@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-16
+
+- Send "keep going" and the final-report prompt only while the session is idle. When a turn ends with another message already waiting, or while a permission prompt or a background agent keeps the session busy, Persistent mode now waits and looks again, so a second "keep going" is never queued behind the first.
+
 ## 0.1.1 — 2026-12-16
 
 - A message that arrives while Claude rests, from you or from a background task, now ends the rest. Before, the rest's wake-up still came afterwards as a late, extra "keep going".

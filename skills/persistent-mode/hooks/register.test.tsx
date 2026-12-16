@@ -21,7 +21,7 @@ const DEADLINE = 'mcp__persistent-mode__persistent_deadline'
 const engine = (on: On) => {
   const clock = mock.clock(on, { now: T0 })
   const submitted: string[] = []
-  const session = { status: 'idle' as 'idle' | 'busy', platform: 'macos' as 'macos' | 'windows' }
+  const session = { status: 'idle' as 'idle' | 'busy' | 'waiting', platform: 'macos' as 'macos' | 'windows', isBroken: false }
   const commands: string[][] = []
   on('process.run', (_, e) => {
     const argv = (e as unknown as { argv: string[] }).argv
@@ -30,7 +30,11 @@ const engine = (on: On) => {
 
     return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
-  on('session.info', () => ({ value: { transcriptPath: '/t.jsonl', platform: session.platform, state: { status: session.status } } }))
+  on('session.info', () => {
+    if (session.isBroken) throw new Error('no session info')
+
+    return { value: { transcriptPath: '/t.jsonl', platform: session.platform, state: { status: session.status } } }
+  })
   on('command.register', () => ({ value: { command: 'persistent' } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__persistent-mode__${e.name}` } }))
   on('ui.toast', () => ({ value: undefined }))
@@ -366,4 +370,78 @@ test('a message during a rest ends it; no late wake-up follows', async ($, on) =
   await $.turn.complete(done('t2'))
   await clock.advance(1000)
   expect(submitted.at(-1)).toMatch(/^keep going\n/)
+})
+
+const keepGoings = (submitted: string[]) => submitted.filter(t => t.startsWith('keep going')).length
+
+test('with a message already waiting when a turn ends, "keep going" is not queued behind it', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+
+  // The turn ends, but the waiting message starts the next turn at once.
+  session.status = 'busy'
+  await $.turn.complete(done('t1'))
+  await clock.advance(30_000)
+  expect(keepGoings(submitted)).toBe(0)
+
+  // That turn ends too: one "keep going", not two.
+  session.status = 'idle'
+  await $.turn.complete(done('t2'))
+  await clock.advance(30_000)
+  expect(keepGoings(submitted)).toBe(1)
+})
+
+test('a session that reads busy a moment after its turn still gets one "keep going"', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  session.status = 'busy'
+  await $.turn.complete(done('t1'))
+  await clock.advance(3000)
+  expect(keepGoings(submitted)).toBe(0)
+  session.status = 'idle'
+  await clock.advance(30_000)
+  expect(keepGoings(submitted)).toBe(1)
+})
+
+test('the final report waits until the session is idle, and comes once', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  await $.tool.call({ tool: DEADLINE, until: '30m' } as never)
+  await clock.advance(31 * 60_000)
+  session.status = 'busy'
+  await $.turn.complete(done('t1'))
+  await clock.advance(10_000)
+  expect(submitted.some(t => t.includes('deadline has passed'))).toBe(false)
+  session.status = 'idle'
+  await clock.advance(10_000)
+  expect(submitted.filter(t => t.includes('deadline has passed')).length).toBe(1)
+  expect(keepGoings(submitted)).toBe(0)
+})
+
+test('nothing is sent while a permission prompt waits on the person', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  session.status = 'waiting'
+  await $.turn.complete(done('t1'))
+  await clock.advance(10 * 60_000)
+  expect(keepGoings(submitted)).toBe(0)
+})
+
+test('where the session cannot tell its state, it carries on as before', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  session.isBroken = true
+  await $.turn.complete(done('t1'))
+  await clock.advance(1000)
+  expect(keepGoings(submitted)).toBe(1)
 })

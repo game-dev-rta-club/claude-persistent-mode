@@ -116,10 +116,36 @@ async function toggle($: EngineInterface) {
   }
 }
 
+/** How long to wait before looking again when the session is not idle. */
+const RETRY_MS = 2000
+
+/**
+ * True when nothing runs and nothing waits on the person, so a prompt sent now
+ * starts a turn at once. A prompt sent at another time is queued: behind a
+ * prompt already waiting it would be a second "keep going". Where the session
+ * cannot say, it counts as idle.
+ */
+async function isIdle($: EngineInterface) {
+  try {
+    const status = (await $.session.info()).state?.status
+
+    return status === undefined || status === 'idle'
+  } catch {
+    return true
+  }
+}
+
+/** Looks again shortly; a turn that ends meanwhile schedules its own. */
+function retryLater($: EngineInterface, then: () => Promise<void>): void {
+  nextTimer?.cancel()
+  nextTimer = $.clock.after(RETRY_MS, () => void then())
+}
+
 /** Sends "keep going" once the session is idle, if the run still wants it. */
-async function sendKeepGoing($: EngineInterface, why?: string) {
+async function sendKeepGoing($: EngineInterface, why?: string): Promise<void> {
   const run = await read($, runAtom)
   if (run.mode !== 'working') return
+  if (!(await isIdle($))) return retryLater($, () => sendKeepGoing($, why))
   const now = await $.clock.now()
   const tz = await read($, tzAtom)
   await setRun($, r => ({ ...r, rounds: r.rounds + 1, note: `sent keep going #${r.rounds + 1}` }))
@@ -149,9 +175,10 @@ async function scheduleWake($: EngineInterface) {
 }
 
 /** The deadline has passed: ask once for the final report, and stop. */
-async function expire($: EngineInterface) {
+async function expire($: EngineInterface): Promise<void> {
   const run = await read($, runAtom)
   if (run.mode !== 'working') return
+  if (!(await isIdle($))) return retryLater($, () => expire($))
   nextTimer?.cancel()
   const now = await $.clock.now()
   const tz = await read($, tzAtom)
@@ -170,11 +197,9 @@ async function expire($: EngineInterface) {
  * with no turn left to end: carry it on once the session is idle.
  */
 function resumeIfIdle($: EngineInterface) {
-  nextTimer?.cancel()
-  nextTimer = $.clock.after(2000, async () => {
+  retryLater($, async () => {
     const run = await read($, runAtom)
     if (run.mode !== 'working') return
-    if ((await $.session.info()).state?.status !== 'idle') return
     if ((await $.clock.now()) >= run.endAt) {
       await expire($)
     } else {
