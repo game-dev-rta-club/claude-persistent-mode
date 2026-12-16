@@ -7,7 +7,7 @@ import test from 'node:test';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = resolve(root, 'skills/persistent-mode');
-const TOOLS = ['persistent_complete', 'persistent_rest'];
+const TOOLS = ['persistent_complete', 'persistent_rest', 'persistent_limit'];
 
 test('the distributable is one self-contained, portable skill', async () => {
   assert.deepEqual(await readdir(resolve(root, 'skills')), ['persistent-mode']);

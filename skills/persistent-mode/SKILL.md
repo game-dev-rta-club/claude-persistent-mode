@@ -10,9 +10,12 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
 "∞ Persistent" button to the row under the message box, beside the model.
 
 - Click the button (orange: it stays on), then send requests. Each
-  request runs (green, with 🔁) with 24 hours of its own. That ceiling never moves; a
-  shorter limit the user names ("in at most 15 minutes", "until 5:00") is
-  Claude's to keep.
+  request runs (green, with 🔁) with 24 hours of its own. That ceiling never moves.
+- A shorter limit the user names ("in at most 15 minutes", "until 5:00") is
+  recorded with `persistent_limit`, and the plugin holds the run to it:
+  `persistent_complete` is refused until the limit's last minutes, each turn
+  that ends before it gets "keep going" with the time left, and one message
+  says when it has passed.
 - The request that starts a run carries the Persistent mode instructions
   (with seven checks for the result; sent again after a compaction), not the
   system prompt, so they arrive mid-conversation too. Each tool result carries a

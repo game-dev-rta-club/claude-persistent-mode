@@ -8,6 +8,8 @@ const T0 = Date.UTC(2026, 11, 16, 7, 0, 0)
 const FOOTER = { plugin: 'persistent-mode', component: 'SessionMode', props: { modes: [] } } as const
 const COMPLETE = 'mcp__persistent-mode__persistent_complete'
 const REST = 'mcp__persistent-mode__persistent_rest'
+const LIMIT = 'mcp__persistent-mode__persistent_limit'
+const MIN = 60_000
 
 /** The engine beneath the plugin, as far as these tests need it. */
 const engine = (on: On) => {
@@ -105,6 +107,7 @@ test('the button turns it on; the request that starts a run carries the instruct
   expect(first).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
   expect(first).toContain("The user's time zone is UTC+09:00.")
   expect(first).toContain('the test most likely to make it fail')
+  expect(first).toContain(`record it with \`${LIMIT}\``)
   expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
 
   const tool = await $.tool.call({ tool: 'Bash', command: 'ls' })
@@ -482,4 +485,127 @@ test('where the session cannot tell its state, it carries on as before', async (
   await $.turn.complete(done('t1'))
   await clock.advance(1000)
   expect(keepGoings(submitted)).toBe(1)
+})
+
+const limit = async ($: Engine, input: Record<string, unknown>) =>
+  JSON.stringify(await $.tool.call({ tool: LIMIT, ...input } as never))
+const finish = async ($: Engine) => JSON.stringify(await $.tool.call({ tool: COMPLETE } as never))
+
+test('a limit the user named holds the run: finishing early is refused, and each turn is followed by "keep going" with the time left', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'polish it for at most 15 minutes' } as never)
+  await clock.advance(MIN)
+  const set = await limit($, { minutes: 15 })
+  expect(set).toContain('Limit recorded: until 2026-12-16 07:15:00 UTC.')
+  expect(set).toContain('accepted from 2026-12-16 07:14:00 UTC')
+
+  await clock.advance(10 * MIN)
+  const early = await finish($)
+  expect(early).toContain('Not yet: the limit the user named runs until 2026-12-16 07:15:00 UTC, 4 min from now')
+  expect(early).toContain('then end your turn')
+  expect(await isRunning($)).toBe(true)
+
+  await $.turn.complete(done('t1'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toBe(
+    'keep going\n\n<current_time_reminder>It is 2026-12-16 07:11:00 UTC.</current_time_reminder>\n\nTime left before the user\'s limit: 4 min (until 2026-12-16 07:15:00 UTC).',
+  )
+
+  await clock.advance(3 * MIN + 30_000)
+  expect(await finish($)).toContain('Done.')
+  await $.turn.complete(done('t2'))
+  await clock.advance(5000)
+  expect(keepGoings(submitted)).toBe(1)
+  expect(await isRunning($)).toBe(false)
+})
+
+test('when the limit passes, one message says so and the run ends; no "keep going"', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'at most 15 minutes' } as never)
+  await limit($, { minutes: 15 })
+  await clock.advance(16 * MIN)
+  await $.turn.complete(done('t1'))
+  await clock.advance(10_000)
+  expect(submitted.filter(t => t.includes('time limit the user named'))).toEqual([
+    'The time limit the user named for this request (until 2026-12-16 07:15:00 UTC) has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-16 07:16:00 UTC.</current_time_reminder>',
+  ])
+  expect(keepGoings(submitted)).toBe(0)
+  expect(await isRunning($)).toBe(false)
+  // The mode stays on: the next request is a new run, with no limit.
+  await $.prompt.submit({ text: 'next' } as never)
+  await clock.advance(MIN)
+  expect(await finish($)).toContain('Done.')
+})
+
+test('once the limit has passed in the middle of a turn, tool results say to wrap up', async ($, on) => {
+  const { clock } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'at most 15 minutes' } as never)
+  await limit($, { minutes: 15 })
+  await clock.advance(14 * MIN)
+  expect(JSON.stringify(await $.tool.call({ tool: 'Bash', command: 'ls' } as never))).not.toContain('Wrap up now')
+  await clock.advance(2 * MIN)
+  const late = JSON.stringify(await $.tool.call({ tool: 'Bash', command: 'ls' } as never))
+  expect(late).toContain('The limit the user named passed at 2026-12-16 07:15:00 UTC. Wrap up now')
+  expect(await finish($)).toContain('Done.')
+})
+
+test('the limit counts from the request; until takes a time; it never passes the 24 hours; a past time or nothing is refused', async ($, on) => {
+  const { clock } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'at most 15 minutes' } as never)
+  await clock.advance(6 * MIN)
+  expect(await limit($, { minutes: 15 })).toContain('until 2026-12-16 07:15:00 UTC.')
+  expect(await limit($, { until: '2026-12-16T16:30:00+09:00' })).toContain('until 2026-12-16 07:30:00 UTC.')
+  expect(await limit($, { minutes: 2000 })).toContain('until 2026-12-17 07:00:00 UTC, the 24-hour deadline')
+  expect(await limit($, { until: '2026-12-16T15:59:00+09:00' })).toContain('has already passed')
+  expect(await limit($, {})).toContain('Give minutes')
+  // The refused calls left the last limit in place: finishing still waits for it.
+  expect(await finish($)).toContain('Not yet')
+})
+
+test('a two-hour limit opens finishing in its last twentieth; without a limit, finishing is accepted at once', async ($, on) => {
+  const { clock } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'within two hours' } as never)
+  expect(await limit($, { minutes: 120 })).toContain('accepted from 2026-12-16 08:54:00 UTC')
+  await clock.advance(113 * MIN)
+  expect(await finish($)).toContain('Not yet')
+  await clock.advance(2 * MIN)
+  expect(await finish($)).toContain('Done.')
+
+  await $.prompt.submit({ text: 'no limit this time' } as never)
+  expect(await finish($)).toContain('Done.')
+})
+
+test('a rest stops at the limit, and the limit message follows it', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'at most 15 minutes' } as never)
+  await limit($, { minutes: 15 })
+  await clock.advance(10 * MIN)
+  const rest = JSON.stringify(await $.tool.call({ tool: REST, minutes: 60, reason: 'build' } as never))
+  expect(rest).toContain('Resting until 2026-12-16 07:15:00 UTC')
+  await $.turn.complete(done('t1'))
+  await clock.advance(6 * MIN)
+  expect(keepGoings(submitted)).toBe(0)
+  expect(submitted.filter(t => t.includes('time limit the user named')).length).toBe(1)
+  expect(await isRunning($)).toBe(false)
+})
+
+test('the limit tool outside a run says so and changes nothing', async ($, on) => {
+  engine(on)
+  await start($)
+  expect(await limit($, { minutes: 15 })).toContain('not running')
+  await press($)
+  await $.prompt.submit({ text: 'no limit' } as never)
+  expect(await finish($)).toContain('Done.')
 })

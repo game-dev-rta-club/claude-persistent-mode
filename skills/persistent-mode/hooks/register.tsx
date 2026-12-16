@@ -10,6 +10,13 @@
 // when the deadline passes (with one message saying so), or when the person
 // stops it.
 //
+// A limit the user names ("at most 15 minutes") is the session's to keep, not
+// the model's judgement: Claude records it with persistent_limit, and from then
+// on finishing is refused until the limit's last minutes, so a run that
+// believes it is done early goes on over more turns, each ended with a short
+// note and answered with "keep going". When the limit passes, one message
+// says so and the run ends.
+//
 // The instructions ride on the request, not in the system prompt: a session
 // sends its system prompt when its thread starts, so a section added in the
 // middle of a conversation would not reach the model until a compaction.
@@ -20,19 +27,27 @@ import type { EngineInterface, Register, Timer } from 'claude-code'
 import type { PersistentRun } from '../types'
 import {
   TOOL_COMPLETE,
+  TOOL_LIMIT,
   TOOL_REST,
   completeSchema,
   deadlineNotice,
   instructions,
   keepGoing,
+  limitNotice,
+  limitSchema,
+  limitSet,
+  notYet,
   reminder,
   restSchema,
+  wrapUp,
 } from './instructions'
 import { DAY, MIN, stampUtc } from './time'
 
 const FULL = (name: string) => `mcp__persistent-mode__${name}`
 const FULL_COMPLETE = FULL(TOOL_COMPLETE)
 const FULL_REST = FULL(TOOL_REST)
+const FULL_LIMIT = FULL(TOOL_LIMIT)
+const NAMES = { complete: FULL_COMPLETE, rest: FULL_REST, limit: FULL_LIMIT }
 
 const IDLE: PersistentRun = {
   mode: 'off' as const,
@@ -40,6 +55,7 @@ const IDLE: PersistentRun = {
   isBriefed: false,
   endAt: 0,
   startedAt: 0,
+  limitAt: 0,
   rounds: 0,
   restUntil: 0,
   restReason: '',
@@ -59,6 +75,15 @@ const USAGE =
   'The user typed /persistent without a request. Persistent mode has not started. Tell them, in their language, to type the request after the command (for example: /persistent build the level editor in at most two hours), and that the ∞ Persistent button keeps the mode on for every request. Do nothing else.'
 
 const isLive = (run: PersistentRun) => run.mode === 'working' || run.mode === 'resting'
+
+/** Where the run ends: the user's limit when Claude recorded one, else the 24-hour deadline. */
+const endOf = (run: PersistentRun) => (run.limitAt > 0 ? run.limitAt : run.endAt)
+
+/**
+ * When finishing is accepted under the user's limit: its last minute, or its
+ * last twentieth when that is longer (6 minutes of 2 hours).
+ */
+const opensAt = (run: PersistentRun) => run.limitAt - Math.max(MIN, (run.limitAt - run.startedAt) / 20)
 
 /** A prompt a person sent, as opposed to a plugin, a peer or a notification. */
 const isPersonal = (kind: string | undefined) =>
@@ -120,7 +145,7 @@ async function briefing($: EngineInterface) {
   const tz = await read($, tzAtom)
   await setRun($, r => ({ ...r, isBriefed: true }))
 
-  return instructions(run, tz, FULL_COMPLETE, FULL_REST)
+  return instructions(run, tz, NAMES)
 }
 
 /** The run is over: the mode stays on for the next request if the button turned it on. */
@@ -168,16 +193,19 @@ function retryLater($: EngineInterface, then: () => Promise<void>): void {
 }
 
 /**
- * The 24 hours are up: tell the model once, when the session is idle, and end
- * the run. Nothing is cut short; the message only says where it stands.
+ * The user's limit or the 24 hours are up: tell the model once, when the
+ * session is idle, and end the run. Nothing is cut short; the message only
+ * says where it stands.
  */
-async function deadlinePassed($: EngineInterface): Promise<void> {
+async function timeUp($: EngineInterface): Promise<void> {
   const run = await read($, runAtom)
   if (run.mode !== 'working') return
-  if (!(await isIdle($))) return retryLater($, () => deadlinePassed($))
-  await endRun($, 'deadline reached')
-  $.ui.toast('∞ Persistent: deadline reached')
-  await $.prompt.submit({ text: deadlineNotice(await $.clock.now()) })
+  if (!(await isIdle($))) return retryLater($, () => timeUp($))
+  const isLimit = run.limitAt > 0
+  await endRun($, isLimit ? 'limit reached' : 'deadline reached')
+  $.ui.toast(isLimit ? '∞ Persistent: time limit reached' : '∞ Persistent: deadline reached')
+  const now = await $.clock.now()
+  await $.prompt.submit({ text: isLimit ? limitNotice(now, run.limitAt) : deadlineNotice(now) })
 }
 
 /** Sends "keep going" once the session is idle, if the run still wants it. */
@@ -185,10 +213,10 @@ async function sendKeepGoing($: EngineInterface, why?: string): Promise<void> {
   const run = await read($, runAtom)
   if (run.mode !== 'working') return
   const now = await $.clock.now()
-  if (now >= run.endAt) return deadlinePassed($)
+  if (now >= endOf(run)) return timeUp($)
   if (!(await isIdle($))) return retryLater($, () => sendKeepGoing($, why))
   await setRun($, r => ({ ...r, rounds: r.rounds + 1, note: `sent keep going #${r.rounds + 1}` }))
-  await $.prompt.submit({ text: keepGoing(now, why) })
+  await $.prompt.submit({ text: keepGoing(now, why, run.limitAt) })
 }
 
 function scheduleKeepGoing($: EngineInterface, ms: number, why?: string) {
@@ -225,6 +253,16 @@ export const register: Register = on => {
       isDeferred: true,
       searchHint: 'persistent complete finish done',
       whenToUse: 'Persistent mode is on and the request is done.',
+    })
+    await $.tool.register({
+      name: TOOL_LIMIT,
+      title: 'Persistent: time limit',
+      description:
+        'Persistent mode: record a time limit the user named for this request ("at most 15 minutes", "until 5:00"). Call it before anything else when the request names one, and again if the user changes it. The session then holds the run to it: finishing is accepted only in its last minutes, each turn you end before it is followed by "keep going", and a message says when it has passed.',
+      inputSchema: limitSchema as unknown as Record<string, unknown>,
+      isDeferred: true,
+      searchHint: 'persistent limit minutes until time',
+      whenToUse: 'Persistent mode is on and the user named how long to take or when to finish.',
     })
     await $.tool.register({
       name: TOOL_REST,
@@ -298,14 +336,17 @@ export const register: Register = on => {
     return result
   })
 
-  // Every tool result carries the time while the run is live.
+  // Every tool result carries the time while the run is live, and once the
+  // user's limit has passed in the middle of a turn, a line to wrap up.
   on('tool.call', async ($, e, next) => {
     const result = await next(e)
     if ('deny' in result && result.deny !== undefined) return result
     const run = await read($, runAtom)
     if (!isLive(run)) return result
+    const now = await $.clock.now()
+    const lines = [reminder(now), ...(run.limitAt > 0 && now >= run.limitAt ? [wrapUp(run.limitAt, FULL_COMPLETE)] : [])]
 
-    return { ...result, context: [...(result.context ?? []), reminder(await $.clock.now())] }
+    return { ...result, context: [...(result.context ?? []), ...lines] }
   })
 
   // Requests of a run think at the highest effort, the nearest this engine has
@@ -321,10 +362,43 @@ export const register: Register = on => {
   on('tool.call', { tool: 'mcp__persistent-mode__persistent_complete' }, async $ => {
     const run = await read($, runAtom)
     if (run.mode !== 'working') return { result: 'Persistent mode is not running; nothing to finish.' }
+    // Under the user's limit the run finishes only in its last minutes; before
+    // that, the model looks back, ends its turn, and "keep going" follows.
+    const now = await $.clock.now()
+    if (run.limitAt > 0 && now < opensAt(run)) {
+      await setRun($, r => ({ ...r, note: 'finishing refused before the limit' }))
+
+      return { result: notYet(now, run.limitAt, opensAt(run)) }
+    }
     await endRun($, 'completed')
     $.ui.toast('∞ Persistent: done')
 
     return { result: 'Done. Persistent mode ends with this turn: give the user your final answer now, then end your turn.' }
+  })
+
+  on('tool.call', { tool: 'mcp__persistent-mode__persistent_limit' }, async ($, e) => {
+    const input = e as unknown as Record<string, unknown>
+    const run = await read($, runAtom)
+    if (run.mode !== 'working') return { result: 'Persistent mode is not running; there is no run to limit.' }
+    const now = await $.clock.now()
+    const minutes = Number(input.minutes)
+    const until = typeof input.until === 'string' ? Date.parse(input.until) : Number.NaN
+    const at = Number.isFinite(minutes) && minutes > 0 ? run.startedAt + minutes * MIN : until
+    if (!Number.isFinite(at)) {
+      return {
+        result:
+          'Give minutes, counted from when the request that started this run arrived, or until, an ISO 8601 time with its offset (2026-12-16T17:00:00+09:00).',
+      }
+    }
+    if (at <= now) {
+      return {
+        result: `That limit, ${stampUtc(at)}, has already passed: it is ${stampUtc(now)}. Check the minutes or the time, and call it again.`,
+      }
+    }
+    const limitAt = Math.min(at, run.endAt)
+    await setRun($, r => ({ ...r, limitAt, note: `limit until ${stampUtc(limitAt)}` }))
+
+    return { result: limitSet(limitAt, opensAt({ ...run, limitAt }), at > run.endAt, FULL_COMPLETE) }
   })
 
   on('tool.call', { tool: 'mcp__persistent-mode__persistent_rest' }, async ($, e) => {
@@ -333,7 +407,7 @@ export const register: Register = on => {
     if (run.mode !== 'working') return { result: 'Persistent mode is not running; there is nothing to rest from.' }
     const now = await $.clock.now()
     const minutes = Math.max(1, Math.min(240, Number(input.minutes) || 5))
-    const until = Math.min(run.endAt, now + minutes * MIN)
+    const until = Math.min(endOf(run), now + minutes * MIN)
     await setRun($, r => ({
       ...r,
       mode: 'resting' as const,
@@ -382,9 +456,9 @@ export const register: Register = on => {
       return result
     }
 
-    // Past the deadline the run ends with one message saying so.
-    if ((await $.clock.now()) >= run.endAt) {
-      await deadlinePassed($)
+    // Past the user's limit or the deadline, the run ends with one message saying so.
+    if ((await $.clock.now()) >= endOf(run)) {
+      await timeUp($)
 
       return result
     }

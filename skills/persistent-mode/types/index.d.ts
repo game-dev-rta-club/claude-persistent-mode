@@ -16,6 +16,14 @@ export type PersistentRun = {
   /** When the run's request arrived; 0 outside a run. */
   startedAt: number
   /**
+   * The time limit the user named for this request ("at most 15 minutes"), as
+   * Claude recorded it with persistent_limit, ms since the epoch; 0 when none.
+   * Never past endAt. Before it, finishing is refused until its last minutes
+   * and each turn that ends is followed by "keep going"; once it passes, one
+   * message says so and the run ends.
+   */
+  limitAt: number
+  /**
    * Whether the model has the instructions of this run: sent once with the
    * request that starts it, and again after a compaction drops them.
    */
