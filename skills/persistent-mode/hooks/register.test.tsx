@@ -109,6 +109,7 @@ test('the button turns it on; the request that starts a run carries the instruct
   expect(first).toContain('the test most likely to make it fail')
   expect(first).toContain(`record it with \`${LIMIT}\``)
   expect(first).toContain('Quality comes first')
+  expect(first).toContain('keep improving the result until its last minutes')
   expect(first).toContain('a long task can go in rounds')
   expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
 

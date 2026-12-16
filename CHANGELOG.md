@@ -7,7 +7,7 @@ Brought closer to how Persistent mode works in Codex.
 - The button now keeps Persistent mode on until you turn it off, and each request runs with 24 hours of its own. A message sent during a run joins it without moving its deadline.
 - The 24 hours are a fixed ceiling. A run that reaches them ends with one message saying so, instead of a demand for a final report; nothing is cut short.
 - A shorter limit you name in the request ("in at most 15 minutes") is recorded by Claude with `persistent_limit`, which replaces `persistent_deadline`. Each "keep going" says how much of it is left, a rest stops at it, and when it passes, one message says so and the run ends.
-- The instructions put quality first: use the time while the result can still get better, use most of a limit you name, and work in rounds across turns, looking back at the result and telling you where it stands before each "keep going".
+- The instructions put quality first: use the time while the result can still get better, keep improving until the last minutes of a limit you name, keeping back only what the final check and answer need, and work in rounds across turns, looking back at the result and telling you where it stands before each "keep going".
 - Finishing is one call: `persistent_complete` ends the run at once, with no questions and no sending back. The seven checks for a result are part of the instructions instead, for Claude to use while it works.
 - Times are given in UTC, `It is … UTC.` after each tool result, and the instructions name your time zone once.
 - Requests of a run think at the highest effort.

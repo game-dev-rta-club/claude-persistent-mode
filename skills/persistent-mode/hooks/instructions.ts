@@ -24,7 +24,7 @@ This request comes with a 24-hour time budget. Spend it on the strongest result 
 
 When you are about to stop, picture the user replying with one word: "continue". Whatever you would do next in that case, do it now, as long as it serves the request.
 
-If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. That limit is the time the user gave you for this request: plan to use most of it to raise the quality, and finish before it passes.
+If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. That limit is the time the user gave you for this request, and all of it is for quality: keep improving the result until its last minutes, keeping back only what the final check and your answer need, and finish just before it passes.
 
 The <current_time_reminder> after each tool result tells you the time. Read every time against it.
 
