@@ -10,7 +10,9 @@ Brought closer to how Persistent mode works in Codex.
 - Times are given in UTC, `It is … UTC.` after each tool result, and the instructions name your time zone once.
 - Requests of a run think at the highest effort.
 - Esc, a refusal or three API errors in a row end a run; with the mode on, your next request starts a new one.
-- `/persistent <request>` runs one request in Persistent mode at once, sent as your own message, and leaves the mode as it was. `/persistent` alone, `on` or `off` only explain how to use it.
+- The instructions now go with the request that starts a run, and again after a compaction, instead of in the system prompt: a session keeps the system prompt it started its thread with, so instructions added mid-conversation never reached Claude.
+- `/persistent <request>` is now a skill: one message carries the instructions and your request, with no second copy sent on your behalf. It leaves the mode as it was; alone, it only explains how to use it.
+- The button shows the state with an icon as well as a colour: 🔛 on, 🏃 working, 💤 resting.
 
 ## 0.1.2 — 2026-12-16
 

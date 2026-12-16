@@ -20,15 +20,15 @@ A Claude Code plugin. It brings the idea of the Persistent mode in ChatGPT's GPT
 
 ![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when its 24 hours are up.](assets/flow.svg)
 
-1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
-2. Send a request. A run starts on it (green) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude plans to fit that and finishes within it.
-3. When the run ends, the button is orange again and your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
+1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange with 🔛 and stays on.
+2. Send a request. A run starts on it (green, 🏃; 💤 while it rests) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude plans to fit that and finishes within it.
+3. When the run ends, the button is back to 🔛 and your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
-Or skip the button: `/persistent <request>` runs that one request in Persistent mode, and leaves the mode as it was.
+Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was.
 
 ## What Claude gets while a run is on
 
-- **Instructions** in the system prompt: spend the 24-hour budget on the strongest result, picture the user replying "continue" and take that next step now, keep to a limit the user names, and the deadline in UTC.
+- **Instructions** with the request that starts a run (and again after a compaction), so they arrive even in the middle of a conversation: spend the 24-hour budget on the strongest result, picture the user replying "continue" and take that next step now, keep to a limit the user names, and the deadline in UTC.
 - **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next.
 - **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC.
 - **Thinking at the highest effort** on every request of the run, Claude's own and its "keep going" turns alike.

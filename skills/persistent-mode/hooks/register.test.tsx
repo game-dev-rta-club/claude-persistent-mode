@@ -5,15 +5,6 @@ import type { Engine } from 'claude-code/testing'
 // 2026-12-16 16:00 JST
 const T0 = Date.UTC(2026, 11, 16, 7, 0, 0)
 
-const COMPOSE = {
-  model: 'claude-opus-5-5',
-  promptModel: 'claude-opus-5-5',
-  surfaces: ['desktop'],
-  tools: [],
-  outputStyle: null,
-  traits: [],
-} as const
-
 const FOOTER = { plugin: 'persistent-mode', component: 'SessionMode', props: { modes: [] } } as const
 const COMPLETE = 'mcp__persistent-mode__persistent_complete'
 const REST = 'mcp__persistent-mode__persistent_rest'
@@ -36,18 +27,16 @@ const engine = (on: On) => {
 
     return { value: { transcriptPath: '/t.jsonl', platform: session.platform, state: { status: session.status } } }
   })
-  on('command.register', () => ({ value: { command: 'persistent' } }))
   on('tool.register', (_, e) => ({ value: { tool: `mcp__persistent-mode__${e.name}` } }))
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  const events: { origin?: { kind?: string; asUser?: true } }[] = []
   on('prompt.submit', (_, e) => {
     submitted.push([e.text, ...(e.context ?? [])].join('\n'))
-    events.push(e as never)
 
     return { text: e.text, context: e.context }
   })
-  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'You are Claude Code.', scope: 'shared' as const }] }))
+  on('skill.prompt', (_, e) => ({ text: e.text }))
+  on('session.compact', (_, e) => ({ messages: e.messages.slice(-1) }) as never)
   on('tool.call', () => ({ result: 'ok' }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   const efforts: (string | number | undefined)[] = []
@@ -57,51 +46,69 @@ const engine = (on: On) => {
     return { turnId: e.turnId, index: e.index, answer: '', toolUses: [] } as never
   })
 
-  return { clock, submitted, session, commands, events, efforts }
+  return { clock, submitted, session, commands, efforts }
 }
 
-/** Presses the ∞ button and answers what it shows. */
-const press = async ($: Engine) => {
+const start = async ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+/** The button's label as drawn now. */
+const label = async ($: Engine) => {
   const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  await ui.press({ key: 'pm-toggle' })
   const text = (await ui.find({ type: 'Text', text: /∞/ }))?.text ?? ''
   await ui.unmount()
 
   return text
 }
 
-const instructionsOf = async ($: Engine) =>
-  (await $.prompt.compose(COMPOSE as never)).sections.find((s: { id: string }) => s.id === 'persistent-mode:instructions')?.text
+/** Presses the ∞ button and answers what it shows after. */
+const press = async ($: Engine) => {
+  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
+  await ui.press({ key: 'pm-toggle' })
+  await ui.unmount()
+
+  return label($)
+}
+
+/** A run is going when a tool result carries the time. */
+const isRunning = async ($: Engine) =>
+  JSON.stringify(await $.tool.call({ tool: 'Bash', command: 'true' } as never)).includes('current_time_reminder')
+
+/** `/persistent <request>`, as the engine expands the skill. */
+const persistent = async ($: Engine, request: string) =>
+  $.skill.prompt({ skill: 'persistent', text: request, pluginName: 'persistent-mode' } as never)
 
 const done = (turnId: string, reason: 'answer' | 'aborted' = 'answer') =>
   ({ answer: 'x', reason, durationMs: 1000, isAborted: reason === 'aborted', turnId }) as const
 
-const start = async ($: Engine) => $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 const keepGoings = (submitted: string[]) => submitted.filter(t => t.startsWith('keep going')).length
+const notices = (submitted: string[]) => submitted.filter(t => t.includes('deadline for this request has passed'))
+const briefed = (text: string | undefined) => (text ?? '').includes('# Persistent mode')
+
 const step = async ($: Engine, agentId?: string) => {
   const it = $.turn.step({ turnId: 't', index: 0, messageCount: 1, model: 'claude-opus-5-5', effort: 'high', agentId } as never)
   for await (const _ of it as AsyncIterable<unknown>) void _
 }
 
-test('the button turns it on; the next request runs with 24 hours, the time in UTC, and the instructions', async ($, on) => {
+test('the button turns it on; the request that starts a run carries the instructions, the deadline and the time', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
+  expect(await label($)).toBe('∞ Persistent')
 
-  expect(await press($)).toBe('∞ Persistent')
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await press($)).toBe('∞ Persistent 🔛')
+  expect(await isRunning($)).toBe(false)
 
   await $.prompt.submit({ text: 'ブロック崩しを作って' } as never)
-  expect(submitted.at(-1)).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
-  const text = await instructionsOf($)
-  expect(text).toContain('24-hour time budget')
-  expect(text).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
-  expect(text).toContain("The user's time zone is UTC+09:00.")
-  expect(text).toContain('the test most likely to make it fail')
-  expect(text).not.toContain('persistent_deadline')
+  expect(await label($)).toBe('∞ Persistent 🏃')
+  const first = submitted.at(-1)
+  expect(first).toMatch(/^ブロック崩しを作って\n# Persistent mode/)
+  expect(first).toContain('24-hour time budget')
+  expect(first).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  expect(first).toContain("The user's time zone is UTC+09:00.")
+  expect(first).toContain('the test most likely to make it fail')
+  expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
 
   const tool = await $.tool.call({ tool: 'Bash', command: 'ls' })
   expect(JSON.stringify(tool)).toContain('It is 2026-12-16 07:00:00 UTC.')
-  expect(JSON.stringify(tool)).not.toContain('left')
 
   await clock.advance(5 * 60_000)
   await $.turn.complete(done('t1'))
@@ -109,29 +116,44 @@ test('the button turns it on; the next request runs with 24 hours, the time in U
   expect(submitted.at(-1)).toBe('keep going\n\n<current_time_reminder>It is 2026-12-16 07:05:00 UTC.</current_time_reminder>')
 })
 
+test('the instructions go once: a later message in the run carries only the time', async ($, on) => {
+  const { submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  await $.prompt.submit({ text: 'also add sound' } as never)
+  expect(briefed(submitted.at(-1))).toBe(false)
+  expect(submitted.at(-1)).toContain('<current_time_reminder>')
+})
+
+test('after a compaction the next message carries the instructions again, with the same deadline', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  await clock.advance(30 * 60_000)
+  await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'do it', toolUses: [] }] } as never)
+  await $.prompt.submit({ text: 'and this' } as never)
+  expect(briefed(submitted.at(-1))).toBe(true)
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  await $.prompt.submit({ text: 'and that' } as never)
+  expect(briefed(submitted.at(-1))).toBe(false)
+})
+
 test('it stays on: after a run ends, the next request starts another with 24 hours of its own', async ($, on) => {
-  const { clock } = engine(on)
+  const { clock, submitted } = engine(on)
   await start($)
   await press($)
   await $.prompt.submit({ text: 'first' } as never)
   await clock.advance(60 * 60_000)
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t1'))
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await isRunning($)).toBe(false)
+  expect(await label($)).toBe('∞ Persistent 🔛')
 
   await clock.advance(10 * 60_000)
   await $.prompt.submit({ text: 'second' } as never)
-  expect(await instructionsOf($)).toContain('The deadline for this request is 2026-12-17 08:10:00 UTC.')
-})
-
-test('a message during a run joins it; the deadline stays', async ($, on) => {
-  const { clock } = engine(on)
-  await start($)
-  await press($)
-  await $.prompt.submit({ text: 'do it' } as never)
-  await clock.advance(30 * 60_000)
-  await $.prompt.submit({ text: 'also add sound' } as never)
-  expect(await instructionsOf($)).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:10:00 UTC.')
 })
 
 test('finishing is accepted at once, with no questions; no "keep going" follows', async ($, on) => {
@@ -147,8 +169,6 @@ test('finishing is accepted at once, with no questions; no "keep going" follows'
   expect(keepGoings(submitted)).toBe(0)
 })
 
-const notices = (submitted: string[]) => submitted.filter(t => t.includes('deadline for this request has passed'))
-
 test('past the deadline one message says so, with no final-report demand and no "keep going"', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
@@ -161,13 +181,29 @@ test('past the deadline one message says so, with no final-report demand and no 
     'The 24-hour deadline for this request has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-17 07:00:01 UTC.</current_time_reminder>',
   ])
   expect(keepGoings(submitted)).toBe(0)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await isRunning($)).toBe(false)
   await $.turn.complete(done('t2'))
   await clock.advance(10_000)
   expect(notices(submitted).length).toBe(1)
   // Still on: the next request runs.
   await $.prompt.submit({ text: 'next' } as never)
-  expect(await instructionsOf($)).toContain('# Persistent mode')
+  expect(briefed(submitted.at(-1))).toBe(true)
+})
+
+test('the deadline message waits until the session is idle, and comes once', async ($, on) => {
+  const { clock, submitted, session } = engine(on)
+  await start($)
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  await clock.advance(24 * 60 * 60_000 + 1000)
+  session.status = 'busy'
+  await $.turn.complete(done('t1'))
+  await clock.advance(10_000)
+  expect(notices(submitted).length).toBe(0)
+  session.status = 'idle'
+  await clock.advance(10_000)
+  expect(notices(submitted).length).toBe(1)
+  expect(keepGoings(submitted)).toBe(0)
 })
 
 test('requests of a run think at max effort; others, and subagents, keep theirs', async ($, on) => {
@@ -190,10 +226,10 @@ test('an interruption ends the run; with the mode on, the next request starts a 
   await $.turn.complete(done('t1', 'aborted'))
   await clock.advance(5000)
   expect(keepGoings(submitted)).toBe(0)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await isRunning($)).toBe(false)
 
   await $.prompt.submit({ text: 'continue, but skip the tests' } as never)
-  expect(await instructionsOf($)).toContain('The deadline for this request is 2026-12-17 08:00:05 UTC.')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:00:05 UTC.')
 })
 
 test('pressing the button during a run turns it off', async ($, on) => {
@@ -201,12 +237,12 @@ test('pressing the button during a run turns it off', async ($, on) => {
   await start($)
   await press($)
   await $.prompt.submit({ text: 'do it' } as never)
-  await press($)
+  expect(await press($)).toBe('∞ Persistent')
   await $.turn.complete(done('t1'))
   await clock.advance(5000)
   expect(keepGoings(submitted)).toBe(0)
   await $.prompt.submit({ text: 'normal now' } as never)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(submitted.at(-1)).toBe('normal now')
 })
 
 test('resting wakes the run at the time asked', async ($, on) => {
@@ -216,12 +252,14 @@ test('resting wakes the run at the time asked', async ($, on) => {
   await $.prompt.submit({ text: 'do it' } as never)
   const r = await $.tool.call({ tool: REST, minutes: 10, reason: 'build' } as never)
   expect(JSON.stringify(r)).toContain('Resting until 2026-12-16 07:10:00 UTC')
+  expect(await label($)).toBe('∞ Persistent 💤')
   await $.turn.complete(done('t1'))
 
   await clock.advance(9 * 60_000)
   expect(keepGoings(submitted)).toBe(0)
   await clock.advance(2 * 60_000)
   expect(submitted.find(t => t.startsWith('keep going'))).toContain('woke from rest: build')
+  expect(await label($)).toBe('∞ Persistent 🏃')
 })
 
 test('a rest that reaches the deadline brings the one message, no "keep going"', async ($, on) => {
@@ -235,23 +273,7 @@ test('a rest that reaches the deadline brings the one message, no "keep going"',
   await clock.advance(10 * 60_000)
   expect(keepGoings(submitted)).toBe(0)
   expect(notices(submitted).length).toBe(1)
-  expect(await instructionsOf($)).toBeUndefined()
-})
-
-test('the deadline message waits until the session is idle, and comes once', async ($, on) => {
-  const { clock, submitted, session } = engine(on)
-  await start($)
-  await press($)
-  await $.prompt.submit({ text: 'do it' } as never)
-  await clock.advance(24 * 60 * 60_000 + 1000)
-  session.status = 'busy'
-  await $.turn.complete(done('t1'))
-  await clock.advance(10_000)
-  expect(notices(submitted).length).toBe(0)
-  session.status = 'idle'
-  await clock.advance(10_000)
-  expect(notices(submitted).length).toBe(1)
-  expect(keepGoings(submitted)).toBe(0)
+  expect(await isRunning($)).toBe(false)
 })
 
 test('Esc during a rest ends the run; the rest does not wake it', async ($, on) => {
@@ -263,7 +285,7 @@ test('Esc during a rest ends the run; the rest does not wake it', async ($, on) 
   await $.turn.complete(done('t1', 'aborted'))
   await clock.advance(15 * 60_000)
   expect(keepGoings(submitted)).toBe(0)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await isRunning($)).toBe(false)
 })
 
 test('a message during a rest ends it; no late wake-up follows', async ($, on) => {
@@ -284,47 +306,53 @@ test('a message during a rest ends it; no late wake-up follows', async ($, on) =
   expect(submitted.at(-1)).toMatch(/^keep going\n/)
 })
 
-test('/persistent with a request runs it at once as the person\'s words, then goes back to off', async ($, on) => {
-  const { clock, submitted, events: sent } = engine(on)
+test('/persistent <request> is one message: the skill text is the instructions and the request', async ($, on) => {
+  const { clock, submitted } = engine(on)
   await start($)
-  const out = await $.command.run({ command: 'persistent', args: '  build the editor  ' } as never)
-  await clock.advance(0)
-  expect(JSON.stringify(out)).toContain('working on this request')
-  expect(submitted.at(-1)).toBe('build the editor')
-  expect(sent.at(-1)?.origin).toMatchObject({ kind: 'plugin', asUser: true })
-  expect(await instructionsOf($)).toContain('24-hour time budget')
+  const { text } = await persistent($, '  build the editor  ')
+  expect(text).toMatch(/^# Persistent mode/)
+  expect(text).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  expect(text).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
+  expect(text.endsWith('The request:\n\nbuild the editor')).toBe(true)
+  expect(await label($)).toBe('∞ Persistent 🏃')
+
+  // The skill's own submission is not briefed twice.
+  await $.prompt.submit({ text: '/persistent build the editor', command: { name: 'persistent', args: 'build the editor' } } as never)
+  expect(submitted.at(-1)).toBe('/persistent build the editor')
+  await $.prompt.submit({ text: 'more' } as never)
+  expect(briefed(submitted.at(-1))).toBe(false)
 
   await $.turn.complete(done('t1'))
   await clock.advance(1000)
   expect(submitted.at(-1)).toMatch(/^keep going\n/)
 
+  // One shot: afterwards the mode is off again.
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t2'))
+  expect(await label($)).toBe('∞ Persistent')
   await $.prompt.submit({ text: 'a normal question' } as never)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(submitted.at(-1)).toBe('a normal question')
 })
 
 test('/persistent with the mode on keeps it on afterwards', async ($, on) => {
   const { clock } = engine(on)
   await start($)
   await press($)
-  await $.command.run({ command: 'persistent', args: 'first' } as never)
-  await clock.advance(0)
+  await persistent($, 'first')
+  await clock.advance(1000)
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t1'))
-  await $.prompt.submit({ text: 'second' } as never)
-  expect(await instructionsOf($)).toContain('# Persistent mode')
+  expect(await label($)).toBe('∞ Persistent 🔛')
 })
 
-test('/persistent alone, or with on / off, explains itself and changes nothing', async ($, on) => {
-  const { submitted } = engine(on)
+test('/persistent alone explains itself and starts nothing; other skills are left alone', async ($, on) => {
+  engine(on)
   await start($)
-  for (const args of ['', 'on', 'OFF', 'stop']) {
-    const out = await $.command.run({ command: 'persistent', args } as never)
-    expect(JSON.stringify(out)).toContain('Type your request after the command')
-  }
-  expect(submitted.length).toBe(0)
-  expect(await instructionsOf($)).toBeUndefined()
+  const { text } = await persistent($, '   ')
+  expect(text).toContain('typed /persistent without a request')
+  expect(await isRunning($)).toBe(false)
+  const other = await $.skill.prompt({ skill: 'commit', text: 'Commit it.', pluginName: 'other' } as never)
+  expect(other.text).toBe('Commit it.')
 })
 
 test('three API errors in a row end the run; one is retried after a minute', async ($, on) => {
@@ -346,7 +374,7 @@ test('three API errors in a row end the run; one is retried after a minute', asy
   const sent = submitted.length
   await clock.advance(120_000)
   expect(submitted.length).toBe(sent)
-  expect(await instructionsOf($)).toBeUndefined()
+  expect(await isRunning($)).toBe(false)
 })
 
 test('a refusal ends the run instead of pushing on', async ($, on) => {
@@ -391,13 +419,13 @@ test('the button keeps what is drawn beside it', async ($, on) => {
 })
 
 test('on Windows the time zone comes from PowerShell', async ($, on) => {
-  const { session, commands } = engine(on)
+  const { session, submitted, commands } = engine(on)
   session.platform = 'windows'
   await start($)
   await press($)
   await $.prompt.submit({ text: 'do it' } as never)
   expect(commands.some(c => c[0] === 'powershell')).toBe(true)
-  expect(await instructionsOf($)).toContain("The user's time zone is UTC-05:00.")
+  expect(submitted.at(-1)).toContain("The user's time zone is UTC-05:00.")
 })
 
 test('with a message already waiting when a turn ends, "keep going" is not queued behind it', async ($, on) => {

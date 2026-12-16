@@ -2,12 +2,17 @@
 //
 // The "∞ Persistent" button in the row under the message box turns it on, and
 // it stays on until pressed again: each request the person sends then runs
-// with a 24-hour budget of its own. While a run is going, the system prompt
-// carries the persistent instructions, every tool result carries the current
-// time, requests think at the highest effort, and every turn that ends is
-// answered with "keep going". The run ends when the model calls
-// persistent_complete, when the deadline passes (with one message saying
-// so), or when the person stops it.
+// with a 24-hour budget of its own. `/persistent <request>`, a skill, runs one
+// request that way. The request that starts a run carries the persistent
+// instructions; while it goes, every tool result carries the current time,
+// requests think at the highest effort, and every turn that ends is answered
+// with "keep going". The run ends when the model calls persistent_complete,
+// when the deadline passes (with one message saying so), or when the person
+// stops it.
+//
+// The instructions ride on the request, not in the system prompt: a session
+// sends its system prompt when its thread starts, so a section added in the
+// middle of a conversation would not reach the model until a compaction.
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
@@ -32,6 +37,7 @@ const FULL_REST = FULL(TOOL_REST)
 const IDLE: PersistentRun = {
   mode: 'off' as const,
   isSticky: false,
+  isBriefed: false,
   endAt: 0,
   startedAt: 0,
   rounds: 0,
@@ -46,8 +52,11 @@ const IDLE: PersistentRun = {
 const runAtom = atom({ plugin: 'persistent-mode', key: 'run' } as const, IDLE, { shape: 'run-2' })
 const tzAtom = atom({ plugin: 'persistent-mode', key: 'tz' } as const, 0)
 
+/** The skill that runs one request in Persistent mode, `/persistent <request>`. */
+const SKILL = 'persistent'
+
 const USAGE =
-  'Type your request after the command, for example: /persistent build the level editor in at most two hours. To keep Persistent mode on for every request, use the ∞ Persistent button.'
+  'The user typed /persistent without a request. Persistent mode has not started. Tell them, in their language, to type the request after the command (for example: /persistent build the level editor in at most two hours), and that the ∞ Persistent button keeps the mode on for every request. Do nothing else.'
 
 const isLive = (run: PersistentRun) => run.mode === 'working' || run.mode === 'resting'
 
@@ -103,6 +112,15 @@ async function startRun($: EngineInterface, isSticky: boolean, note: string) {
   await refreshTz($)
   const now = await $.clock.now()
   await setRun($, () => ({ ...IDLE, mode: 'working' as const, isSticky, endAt: now + DAY, startedAt: now, note }))
+}
+
+/** The instructions for the run that is going, as the model reads them. */
+async function briefing($: EngineInterface) {
+  const run = await read($, runAtom)
+  const tz = await read($, tzAtom)
+  await setRun($, r => ({ ...r, isBriefed: true }))
+
+  return instructions(run, tz, FULL_COMPLETE, FULL_REST)
 }
 
 /** The run is over: the mode stays on for the next request if the button turned it on. */
@@ -198,11 +216,6 @@ export const register: Register = on => {
     const result = await next(e)
     await refreshTz($)
 
-    await $.command.register({
-      name: 'persistent',
-      description: 'Run this request in Persistent mode: Claude keeps working on it for up to 24 hours',
-      argumentHint: '<request>',
-    })
     await $.tool.register({
       name: TOOL_COMPLETE,
       title: 'Persistent: finish',
@@ -236,27 +249,10 @@ export const register: Register = on => {
 
   // ---- the model's side ---------------------------------------------------
 
-  on('prompt.compose', async ($, e, next) => {
-    const result = await next(e)
-    const run = await read($, runAtom)
-    if (!isLive(run)) return result
-    const tz = await read($, tzAtom)
-
-    return {
-      sections: [
-        ...result.sections,
-        {
-          id: 'persistent-mode:instructions',
-          text: instructions(run, tz, FULL_COMPLETE, FULL_REST),
-          scope: 'session' as const,
-        },
-      ],
-    }
-  })
-
   on('prompt.submit', async ($, e, next) => {
-    const run = await read($, runAtom)
+    // `/persistent <request>` is answered at skill.prompt, which starts its run.
     if (e.command) return next(e)
+    const run = await read($, runAtom)
     const isFromPerson = isPersonal((e.origin as { kind?: string } | undefined)?.kind)
     if (run.mode === 'on' && isFromPerson) {
       await startRun($, run.isSticky, 'started')
@@ -268,9 +264,38 @@ export const register: Register = on => {
     } else if (!isLive(run)) {
       return next(e)
     }
-    // A message during a run joins it; the deadline stays where it was.
+    // A message during a run joins it; the deadline stays where it was. The
+    // instructions go with the first, and again after a compaction.
+    const context = [...(e.context ?? [])]
+    if (!(await read($, runAtom)).isBriefed) context.push(await briefing($))
+    context.push(reminder(await $.clock.now()))
 
-    return next({ ...e, context: [...(e.context ?? []), reminder(await $.clock.now())] })
+    return next({ ...e, context })
+  })
+
+  // `/persistent <request>`: the line the person typed is the request, and the
+  // skill's text the model reads is the instructions with that request.
+  on('skill.prompt', async ($, e, next) => {
+    const isOurs =
+      e.skill === `persistent-mode:${SKILL}` ||
+      (e.skill === SKILL && (e.pluginName === 'persistent-mode' || /persistent-mode[\\/]skills[\\/]persistent[\\/]/.test(e.path ?? '')))
+    if (!isOurs) return next(e)
+    const request = e.text.trim()
+    if (!request) return { text: USAGE }
+    const run = await read($, runAtom)
+    await startRun($, run.isSticky && run.mode !== 'off', 'started by /persistent')
+
+    return { text: [await briefing($), reminder(await $.clock.now()), `The request:\n\n${request}`].join('\n\n') }
+  })
+
+  // A compaction may drop the instructions: send them again with the next message.
+  on('session.compact', async ($, e, next) => {
+    const result = await next(e)
+    if (e.agentId) return result
+    const run = await read($, runAtom)
+    if (isLive(run)) await setRun($, r => ({ ...r, isBriefed: false, note: 'instructions to resend after a compaction' }))
+
+    return result
   })
 
   // Every tool result carries the time while the run is live.
@@ -372,29 +397,9 @@ export const register: Register = on => {
 
   // ---- the person's side ----------------------------------------------------
 
-  // One shot: `/persistent <request>` starts a run on that request, sent as the
-  // person's own words. Afterwards the mode goes back to where it was.
-  on('command.run', { command: 'persistent' }, async ($, e) => {
-    const request = e.args.trim()
-    if (!request || /^(on|off|stop)$/i.test(request)) return { text: USAGE }
-    const run = await read($, runAtom)
-    await startRun($, run.isSticky && run.mode !== 'off', 'started by /persistent')
-    // Typed by the person, the request goes out as their own turn. Run any
-    // other way (by another plugin, in a test) the engine refuses that from
-    // inside this hook: it is sent once the hook has returned instead.
-    const prompt = { text: request, asUser: true as const }
-    try {
-      await $.prompt.submit({ ...prompt, consent: 'Typed /persistent with a request' })
-    } catch {
-      $.clock.after(0, () => void $.prompt.submit(prompt))
-    }
-
-    return { text: 'Persistent mode: working on this request for up to 24 hours.' }
-  })
-
   // The button, in the row under the message box beside the model: drawn in
-  // front of the engine's mode labels. Its colour alone says the state: dim
-  // off, orange on, green while a run is going.
+  // front of the engine's mode labels. An icon and a colour say the state: dim
+  // with no icon off, 🔛 orange on, 🏃 green working, 💤 green resting.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const table = $.ui.resolve(e)
     if (!('Button' in table)) return next(e)
@@ -405,7 +410,13 @@ export const register: Register = on => {
       working: 'success',
       resting: 'success',
     }
+    const icon: Partial<Record<PersistentRun['mode'], string>> = {
+      on: '🔛',
+      working: '🏃',
+      resting: '💤',
+    }
     const tint = color[run.mode]
+    const label = icon[run.mode] ? `∞ Persistent ${icon[run.mode]}` : '∞ Persistent'
     // What the engine and other mods draw here (the mode labels) follows the button.
     const rest = await next(e)
 
@@ -413,7 +424,7 @@ export const register: Register = on => {
       <Box flexDirection="row" gap={1} alignItems="center">
         <Button key="pm-toggle" plain onPress={() => toggle($)}>
           <Text color={tint} dimColor={!tint} bold={!!tint}>
-            ∞ Persistent
+            {label}
           </Text>
         </Button>
         {rest}

@@ -15,6 +15,11 @@ export type PersistentRun = {
   endAt: number
   /** When the run's request arrived; 0 outside a run. */
   startedAt: number
+  /**
+   * Whether the model has the instructions of this run: sent once with the
+   * request that starts it, and again after a compaction drops them.
+   */
+  isBriefed: boolean
   /** How many automatic "keep going" turns have been sent in this run. */
   rounds: number
   /** While resting, when to wake; 0 otherwise. */

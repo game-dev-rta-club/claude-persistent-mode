@@ -9,19 +9,21 @@ license: MIT
 Persistent mode is the Claude Code plugin beside this file. It adds a
 "∞ Persistent" button to the row under the message box, beside the model.
 
-- Click the button (it turns orange and stays on), then send requests. Each
-  request runs (green) with 24 hours of its own. That ceiling never moves; a
+- Click the button (🔛, orange: it stays on), then send requests. Each
+  request runs (🏃, green; 💤 while resting) with 24 hours of its own. That ceiling never moves; a
   shorter limit the user names ("in at most 15 minutes", "until 5:00") is
   Claude's to keep.
-- While it runs, the system prompt carries the Persistent mode instructions
-  (with seven checks for the result), each tool result carries a
+- The request that starts a run carries the Persistent mode instructions
+  (with seven checks for the result; sent again after a compaction), not the
+  system prompt, so they arrive mid-conversation too. Each tool result carries a
   `<current_time_reminder>` in UTC, requests think at the highest effort, and
   each turn that ends is followed by an automatic "keep going".
 - Claude ends the run with `persistent_complete` once the request is done,
   then gives its final answer. `persistent_rest` waits without using tokens.
   At the 24-hour mark one message tells Claude, and the run ends.
-- `/persistent <request>` runs that one request in Persistent mode; alone, it
-  only explains itself. Clicking the button again turns the mode off, a run
+- `/persistent <request>`, a skill, runs that one request in Persistent mode
+  as one message: the instructions and the request together. Alone, it only
+  explains itself. Clicking the button again turns the mode off, a run
   included. Esc, a refusal or three API errors in a row end a run; with the
   mode on, the user's next request starts a new one.
 - The run is kept with the conversation, so a resume brings it back. Claude
