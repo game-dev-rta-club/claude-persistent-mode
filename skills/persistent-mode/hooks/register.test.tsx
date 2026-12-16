@@ -1,6 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
+import { stamp } from './time'
 
 // 2026-12-16 16:00 JST
 const T0 = Date.UTC(2026, 11, 16, 7, 0, 0)
@@ -104,22 +105,22 @@ test('the button turns it on; the request that starts a run carries the instruct
   const first = submitted.at(-1)
   expect(first).toMatch(/^ブロック崩しを作って\n# Persistent mode/)
   expect(first).toContain('24-hour time budget')
-  expect(first).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  expect(first).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC (2026-12-17 16:00:00 UTC+09:00).')
   expect(first).toContain("The user's time zone is UTC+09:00.")
   expect(first).toContain('the test most likely to make it fail')
   expect(first).toContain(`record it with \`${LIMIT}\``)
   expect(first).toContain('Quality comes first')
   expect(first).toContain('keep improving the result until its last minutes')
   expect(first).toContain('a long task can go in rounds')
-  expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
+  expect(first).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC (2026-12-16 16:00:00 UTC+09:00).</current_time_reminder>')
 
   const tool = await $.tool.call({ tool: 'Bash', command: 'ls' })
-  expect(JSON.stringify(tool)).toContain('It is 2026-12-16 07:00:00 UTC.')
+  expect(JSON.stringify(tool)).toContain('It is 2026-12-16 07:00:00 UTC (2026-12-16 16:00:00 UTC+09:00).')
 
   await clock.advance(5 * 60_000)
   await $.turn.complete(done('t1'))
   await clock.advance(1000)
-  expect(submitted.at(-1)).toBe('keep going\n\n<current_time_reminder>It is 2026-12-16 07:05:00 UTC.</current_time_reminder>')
+  expect(submitted.at(-1)).toBe('keep going\n\n<current_time_reminder>It is 2026-12-16 07:05:00 UTC (2026-12-16 16:05:00 UTC+09:00).</current_time_reminder>')
 })
 
 test('the instructions go once: a later message in the run carries only the time', async ($, on) => {
@@ -141,7 +142,7 @@ test('after a compaction the next message carries the instructions again, with t
   await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'do it', toolUses: [] }] } as never)
   await $.prompt.submit({ text: 'and this' } as never)
   expect(briefed(submitted.at(-1))).toBe(true)
-  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC (2026-12-17 16:00:00 UTC+09:00).')
   await $.prompt.submit({ text: 'and that' } as never)
   expect(briefed(submitted.at(-1))).toBe(false)
 })
@@ -159,7 +160,7 @@ test('it stays on: after a run ends, the next request starts another with 24 hou
 
   await clock.advance(10 * 60_000)
   await $.prompt.submit({ text: 'second' } as never)
-  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:10:00 UTC.')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:10:00 UTC (2026-12-17 17:10:00 UTC+09:00).')
 })
 
 test('finishing is accepted at once, with no questions; no "keep going" follows', async ($, on) => {
@@ -184,7 +185,7 @@ test('past the deadline one message says so, with no final-report demand and no 
   await $.turn.complete(done('t1'))
   await clock.advance(10_000)
   expect(notices(submitted)).toEqual([
-    'The 24-hour deadline for this request has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-17 07:00:01 UTC.</current_time_reminder>',
+    'The 24-hour deadline for this request has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-17 07:00:01 UTC (2026-12-17 16:00:01 UTC+09:00).</current_time_reminder>',
   ])
   expect(keepGoings(submitted)).toBe(0)
   expect(await isRunning($)).toBe(false)
@@ -235,7 +236,7 @@ test('an interruption ends the run; with the mode on, the next request starts a 
   expect(await isRunning($)).toBe(false)
 
   await $.prompt.submit({ text: 'continue, but skip the tests' } as never)
-  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:00:05 UTC.')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:00:05 UTC (2026-12-17 17:00:05 UTC+09:00).')
 })
 
 test('pressing the button during a run turns it off', async ($, on) => {
@@ -257,7 +258,7 @@ test('resting wakes the run at the time asked', async ($, on) => {
   await press($)
   await $.prompt.submit({ text: 'do it' } as never)
   const r = await $.tool.call({ tool: REST, minutes: 10, reason: 'build' } as never)
-  expect(JSON.stringify(r)).toContain('Resting until 2026-12-16 07:10:00 UTC')
+  expect(JSON.stringify(r)).toContain('Resting until 2026-12-16 07:10:00 UTC (2026-12-16 16:10:00 UTC+09:00)')
   expect(await label($)).toBe('∞ Persistent 🔁')
   await $.turn.complete(done('t1'))
 
@@ -317,8 +318,8 @@ test('/persistent <request> is one message: the skill text is the instructions a
   await start($)
   const { text } = await persistent($, '  build the editor  ')
   expect(text).toMatch(/^# Persistent mode/)
-  expect(text).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
-  expect(text).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
+  expect(text).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC (2026-12-17 16:00:00 UTC+09:00).')
+  expect(text).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC (2026-12-16 16:00:00 UTC+09:00).</current_time_reminder>')
   expect(text.endsWith('The request:\n\nbuild the editor')).toBe(true)
   expect(await label($)).toBe('∞ Persistent 🔁')
 
@@ -501,14 +502,14 @@ test('a limit the user named is recorded: each "keep going" says the time left, 
   await $.prompt.submit({ text: 'polish it for at most 15 minutes' } as never)
   await clock.advance(MIN)
   expect(await limit($, { minutes: 15 })).toContain(
-    'Limit recorded: until 2026-12-16 07:15:00 UTC. Each \\"keep going\\" will say how much of it is left',
+    'Limit recorded: until 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00). Each \\"keep going\\" will say how much of it is left',
   )
 
   await clock.advance(10 * MIN)
   await $.turn.complete(done('t1'))
   await clock.advance(1000)
   expect(submitted.at(-1)).toBe(
-    'keep going\n\n<current_time_reminder>It is 2026-12-16 07:11:00 UTC.</current_time_reminder>\n\nTime left before the user\'s limit: 4 min (until 2026-12-16 07:15:00 UTC).',
+    'keep going\n\n<current_time_reminder>It is 2026-12-16 07:11:00 UTC (2026-12-16 16:11:00 UTC+09:00).</current_time_reminder>\n\nTime left before the user\'s limit: 4 min (until 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00)).',
   )
 
   // Finishing is Claude's call, with a limit as without one.
@@ -529,7 +530,7 @@ test('when the limit passes, one message says so and the run ends; no "keep goin
   await $.turn.complete(done('t1'))
   await clock.advance(10_000)
   expect(submitted.filter(t => t.includes('time limit the user named'))).toEqual([
-    'The time limit the user named for this request (until 2026-12-16 07:15:00 UTC) has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-16 07:16:00 UTC.</current_time_reminder>',
+    'The time limit the user named for this request (until 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00)) has passed, and Persistent mode has ended.\n\n<current_time_reminder>It is 2026-12-16 07:16:00 UTC (2026-12-16 16:16:00 UTC+09:00).</current_time_reminder>',
   ])
   expect(keepGoings(submitted)).toBe(0)
   expect(await isRunning($)).toBe(false)
@@ -547,9 +548,9 @@ test('the limit counts from the request; until takes a time; it never passes the
   await press($)
   await $.prompt.submit({ text: 'at most 15 minutes' } as never)
   await clock.advance(6 * MIN)
-  expect(await limit($, { minutes: 15 })).toContain('until 2026-12-16 07:15:00 UTC.')
-  expect(await limit($, { until: '2026-12-16T16:30:00+09:00' })).toContain('until 2026-12-16 07:30:00 UTC.')
-  expect(await limit($, { minutes: 2000 })).toContain('until 2026-12-17 07:00:00 UTC, the 24-hour deadline')
+  expect(await limit($, { minutes: 15 })).toContain('until 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00).')
+  expect(await limit($, { until: '2026-12-16T16:30:00+09:00' })).toContain('until 2026-12-16 07:30:00 UTC (2026-12-16 16:30:00 UTC+09:00).')
+  expect(await limit($, { minutes: 2000 })).toContain('until 2026-12-17 07:00:00 UTC (2026-12-17 16:00:00 UTC+09:00), the 24-hour deadline')
   expect(await limit($, { until: '2026-12-16T15:59:00+09:00' })).toContain('has already passed')
   expect(await limit($, { until: 'now' })).toContain('Give minutes')
   expect(await limit($, {})).toContain('Give minutes')
@@ -564,7 +565,7 @@ test('after a compaction the instructions name the recorded limit', async ($, on
   await limit($, { minutes: 15 })
   await $.session.compact({ trigger: 'auto', messages: [{ role: 'user', text: 'x', toolUses: [] }] } as never)
   await $.prompt.submit({ text: 'and this' } as never)
-  expect(submitted.at(-1)).toContain('The limit the user named, as recorded, is 2026-12-16 07:15:00 UTC.')
+  expect(submitted.at(-1)).toContain('The limit the user named, as recorded, is 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00).')
 })
 
 test('after a compaction, the next "keep going" carries the instructions again, once', async ($, on) => {
@@ -590,7 +591,7 @@ test('a rest stops at the limit, and the limit message follows it', async ($, on
   await limit($, { minutes: 15 })
   await clock.advance(10 * MIN)
   const rest = JSON.stringify(await $.tool.call({ tool: REST, minutes: 60, reason: 'build' } as never))
-  expect(rest).toContain('Resting until 2026-12-16 07:15:00 UTC')
+  expect(rest).toContain('Resting until 2026-12-16 07:15:00 UTC (2026-12-16 16:15:00 UTC+09:00)')
   await $.turn.complete(done('t1'))
   await clock.advance(6 * MIN)
   expect(keepGoings(submitted)).toBe(0)
@@ -605,4 +606,11 @@ test('the limit tool outside a run says so and changes nothing', async ($, on) =
   await press($)
   await $.prompt.submit({ text: 'no limit' } as never)
   expect(await finish($)).toContain('Done.')
+})
+
+test('a time reads in UTC and then in the person\'s zone, across midnight and west of UTC; UTC alone on UTC', () => {
+  expect(stamp(Date.UTC(2026, 11, 16, 19, 2, 55), 540)).toBe('2026-12-16 19:02:55 UTC (2026-12-17 04:02:55 UTC+09:00)')
+  expect(stamp(Date.UTC(2026, 11, 16, 3, 0, 0), -300)).toBe('2026-12-16 03:00:00 UTC (2026-12-15 22:00:00 UTC-05:00)')
+  expect(stamp(Date.UTC(2026, 11, 16, 3, 0, 0), 330)).toBe('2026-12-16 03:00:00 UTC (2026-12-16 08:30:00 UTC+05:30)')
+  expect(stamp(Date.UTC(2026, 11, 16, 3, 0, 0), 0)).toBe('2026-12-16 03:00:00 UTC')
 })

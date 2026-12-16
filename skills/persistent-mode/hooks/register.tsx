@@ -36,7 +36,7 @@ import {
   reminder,
   restSchema,
 } from './instructions'
-import { DAY, MIN, stampUtc } from './time'
+import { DAY, MIN, stamp, stampUtc } from './time'
 
 const FULL = (name: string) => `mcp__persistent-mode__${name}`
 const FULL_COMPLETE = FULL(TOOL_COMPLETE)
@@ -194,7 +194,8 @@ async function timeUp($: EngineInterface): Promise<void> {
   await endRun($, isLimit ? 'limit reached' : 'deadline reached')
   $.ui.toast(isLimit ? '∞ Persistent: time limit reached' : '∞ Persistent: deadline reached')
   const now = await $.clock.now()
-  await $.prompt.submit({ text: isLimit ? limitNotice(now, run.limitAt) : deadlineNotice(now) })
+  const tz = await read($, tzAtom)
+  await $.prompt.submit({ text: isLimit ? limitNotice(now, run.limitAt, tz) : deadlineNotice(now, tz) })
 }
 
 /** Sends "keep going" once the session is idle, if the run still wants it. */
@@ -207,7 +208,7 @@ async function sendKeepGoing($: EngineInterface, why?: string): Promise<void> {
   await setRun($, r => ({ ...r, rounds: r.rounds + 1, note: `sent keep going #${r.rounds + 1}` }))
   // The plugin's own prompt skips its prompt.submit hook, so after a
   // compaction the instructions go in the "keep going" itself.
-  const text = keepGoing(now, why, run.limitAt)
+  const text = keepGoing(now, why, run.limitAt, await read($, tzAtom))
   await $.prompt.submit({ text: run.isBriefed ? text : [text, await briefing($)].join('\n\n') })
 }
 
@@ -298,7 +299,7 @@ export const register: Register = on => {
     // instructions go with the first, and again after a compaction.
     const context = [...(e.context ?? [])]
     if (!(await read($, runAtom)).isBriefed) context.push(await briefing($))
-    context.push(reminder(await $.clock.now()))
+    context.push(reminder(await $.clock.now(), await read($, tzAtom)))
 
     return next({ ...e, context })
   })
@@ -315,7 +316,7 @@ export const register: Register = on => {
     const run = await read($, runAtom)
     await startRun($, run.isSticky && run.mode !== 'off', 'started by /persistent')
 
-    return { text: [await briefing($), reminder(await $.clock.now()), `The request:\n\n${request}`].join('\n\n') }
+    return { text: [await briefing($), reminder(await $.clock.now(), await read($, tzAtom)), `The request:\n\n${request}`].join('\n\n') }
   })
 
   // A compaction may drop the instructions: send them again with the next message.
@@ -335,7 +336,7 @@ export const register: Register = on => {
     const run = await read($, runAtom)
     if (!isLive(run)) return result
 
-    return { ...result, context: [...(result.context ?? []), reminder(await $.clock.now())] }
+    return { ...result, context: [...(result.context ?? []), reminder(await $.clock.now(), await read($, tzAtom))] }
   })
 
   // Requests of a run think at the highest effort, the nearest this engine has
@@ -362,6 +363,7 @@ export const register: Register = on => {
     const run = await read($, runAtom)
     if (run.mode !== 'working') return { result: 'Persistent mode is not running; there is no run to limit.' }
     const now = await $.clock.now()
+    const tz = await read($, tzAtom)
     const minutes = Number(input.minutes)
     const until = typeof input.until === 'string' ? Date.parse(input.until) : Number.NaN
     const at = Number.isFinite(minutes) && minutes > 0 ? run.startedAt + minutes * MIN : until
@@ -373,13 +375,13 @@ export const register: Register = on => {
     }
     if (at <= now) {
       return {
-        result: `That limit, ${stampUtc(at)}, has already passed: it is ${stampUtc(now)}. Check the minutes or the time, and call it again.`,
+        result: `That limit, ${stamp(at, tz)}, has already passed: it is ${stamp(now, tz)}. Check the minutes or the time, and call it again.`,
       }
     }
     const limitAt = Math.min(at, run.endAt)
     await setRun($, r => ({ ...r, limitAt, note: `limit until ${stampUtc(limitAt)}` }))
 
-    return { result: limitSet(limitAt, at > run.endAt) }
+    return { result: limitSet(limitAt, at > run.endAt, tz) }
   })
 
   on('tool.call', { tool: 'mcp__persistent-mode__persistent_rest' }, async ($, e) => {
@@ -397,7 +399,7 @@ export const register: Register = on => {
       note: `resting until ${stampUtc(until)}`,
     }))
 
-    return { result: `Resting until ${stampUtc(until)}. End your turn now; you will be woken with "keep going".` }
+    return { result: `Resting until ${stamp(until, await read($, tzAtom))}. End your turn now; you will be woken with "keep going".` }
   })
 
   // ---- keeping the session going -------------------------------------------

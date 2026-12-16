@@ -1,6 +1,6 @@
-// Time helpers. The model reads every time in UTC; `tz`, the person's offset
-// from UTC in minutes (JST = 540), is named once so that "until 5:00" can be
-// read in their time.
+// Time helpers. The model reads every time in UTC, followed by the same time
+// in the person's zone, so it never has to convert one itself; `tz` is their
+// offset from UTC in minutes (JST = 540).
 
 export const MIN = 60_000
 export const HOUR = 60 * MIN
@@ -14,6 +14,10 @@ export const stampUtc = (ms: number) => {
 
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`
 }
+
+/** 2026-12-16 19:02:55 UTC (2026-12-17 04:02:55 UTC+09:00); UTC alone when the person is on UTC. */
+export const stamp = (ms: number, tz: number) =>
+  tz === 0 ? stampUtc(ms) : `${stampUtc(ms)} (${stampUtc(ms + tz * MIN).slice(0, -4)} ${offsetLabel(tz)})`
 
 /** UTC+09:00 */
 export const offsetLabel = (tz: number) => {

@@ -9,7 +9,7 @@ Brought closer to how Persistent mode works in Codex.
 - A shorter limit you name in the request ("in at most 15 minutes") is recorded by Claude with `persistent_limit`, which replaces `persistent_deadline`. Each "keep going" says how much of it is left, a rest stops at it, and when it passes, one message says so and the run ends.
 - The instructions put quality first: use the time while the result can still get better, keep improving until the last minutes of a limit you name, keeping back only what the final check and answer need, and work in rounds across turns, looking back at the result and telling you where it stands before each "keep going".
 - Finishing is one call: `persistent_complete` ends the run at once, with no questions and no sending back. The seven checks for a result are part of the instructions instead, for Claude to use while it works.
-- Times are given in UTC, `It is … UTC.` after each tool result, and the instructions name your time zone once.
+- Every time Claude reads is given in UTC followed by your local time (`It is 2026-12-16 19:02:55 UTC (2026-12-17 04:02:55 UTC+09:00).`), so Claude never converts one itself; a test run had written a limit an hour off when it did.
 - Requests of a run think at the highest effort.
 - Esc, a refusal or three API errors in a row end a run; with the mode on, your next request starts a new one.
 - The instructions now go with the request that starts a run, and again after a compaction (with your next message or the next "keep going", whichever comes first), instead of in the system prompt: a session keeps the system prompt it started its thread with, so instructions added mid-conversation never reached Claude.

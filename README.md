@@ -30,7 +30,7 @@ Or skip the button: `/persistent <request>` runs that one request in Persistent 
 
 - **Instructions** with the request that starts a run (and again after a compaction), so they arrive even in the middle of a conversation: quality comes first, so spend the time on the strongest result and stop only when more time would not improve it; picture the user replying "continue" and take that next step now; record a limit the user names and keep improving until its last minutes; work in rounds across turns, looking back between them; and the deadline in UTC.
 - **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next.
-- **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC.
+- **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC followed by your local time, as every time the plugin gives Claude does, so Claude never converts one itself.
 - **Thinking at the highest effort** on every request of the run, Claude's own and its "keep going" turns alike.
 - **"keep going"**: each turn that ends is followed by one, so the work continues across turns. Under a limit you named, it also says how much time is left.
 - **A time limit** you name, recorded with `persistent_limit`: each "keep going" says how much of it is left, a rest stops at it, and when it passes the run ends with one message. Finishing sooner stays Claude's call.

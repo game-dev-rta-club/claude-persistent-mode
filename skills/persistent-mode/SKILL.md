@@ -18,7 +18,7 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
 - The request that starts a run carries the Persistent mode instructions
   (with seven checks for the result; sent again after a compaction), not the
   system prompt, so they arrive mid-conversation too. Each tool result carries a
-  `<current_time_reminder>` in UTC, requests think at the highest effort, and
+  `<current_time_reminder>` in UTC and local time, requests think at the highest effort, and
   each turn that ends is followed by an automatic "keep going".
 - Claude ends the run with `persistent_complete` once the request is done,
   then gives its final answer. `persistent_rest` waits without using tokens.

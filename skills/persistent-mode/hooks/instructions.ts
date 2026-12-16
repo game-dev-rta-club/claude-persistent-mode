@@ -9,7 +9,7 @@
 // when it passes.
 
 import type { PersistentRun } from '../types'
-import { MIN, offsetLabel, stampUtc } from './time'
+import { MIN, offsetLabel, stamp } from './time'
 
 export const TOOL_COMPLETE = 'persistent_complete'
 export const TOOL_REST = 'persistent_rest'
@@ -52,18 +52,18 @@ While you work, and again before you finish, look for evidence on each of these.
 
 The user's time zone is ${offsetLabel(tz)}.
 
-The deadline for this request is ${stampUtc(run.endAt)}.${run.limitAt > 0 ? `\n\nThe limit the user named, as recorded, is ${stampUtc(run.limitAt)}.` : ''}`
+The deadline for this request is ${stamp(run.endAt, tz)}.${run.limitAt > 0 ? `\n\nThe limit the user named, as recorded, is ${stamp(run.limitAt, tz)}.` : ''}`
 
 /** The time line after tool results and in every "keep going". */
-export const reminder = (now: number) => `<current_time_reminder>It is ${stampUtc(now)}.</current_time_reminder>`
+export const reminder = (now: number, tz = 0) => `<current_time_reminder>It is ${stamp(now, tz)}.</current_time_reminder>`
 
 /** The one message when the 24 hours are up. */
-export const deadlineNotice = (now: number) =>
-  ['The 24-hour deadline for this request has passed, and Persistent mode has ended.', reminder(now)].join('\n\n')
+export const deadlineNotice = (now: number, tz = 0) =>
+  ['The 24-hour deadline for this request has passed, and Persistent mode has ended.', reminder(now, tz)].join('\n\n')
 
 /** The one message when the limit the user named is up. */
-export const limitNotice = (now: number, limitAt: number) =>
-  [`The time limit the user named for this request (until ${stampUtc(limitAt)}) has passed, and Persistent mode has ended.`, reminder(now)].join(
+export const limitNotice = (now: number, limitAt: number, tz = 0) =>
+  [`The time limit the user named for this request (until ${stamp(limitAt, tz)}) has passed, and Persistent mode has ended.`, reminder(now, tz)].join(
     '\n\n',
   )
 
@@ -71,16 +71,16 @@ export const limitNotice = (now: number, limitAt: number) =>
 const minutesLeft = (ms: number) => `${Math.max(1, Math.ceil(ms / MIN))} min`
 
 /** The line that says how long the run has before the user's limit. */
-export const timeLeft = (now: number, limitAt: number) =>
-  `Time left before the user's limit: ${minutesLeft(limitAt - now)} (until ${stampUtc(limitAt)}).`
+export const timeLeft = (now: number, limitAt: number, tz = 0) =>
+  `Time left before the user's limit: ${minutesLeft(limitAt - now)} (until ${stamp(limitAt, tz)}).`
 
-export const keepGoing = (now: number, why?: string, limitAt = 0) =>
-  [`keep going${why ? ` (${why})` : ''}`, reminder(now), ...(limitAt > now ? [timeLeft(now, limitAt)] : [])].join('\n\n')
+export const keepGoing = (now: number, why?: string, limitAt = 0, tz = 0) =>
+  [`keep going${why ? ` (${why})` : ''}`, reminder(now, tz), ...(limitAt > now ? [timeLeft(now, limitAt, tz)] : [])].join('\n\n')
 
 /** What persistent_limit answers once the limit is recorded. */
-export const limitSet = (limitAt: number, isCapped: boolean) =>
+export const limitSet = (limitAt: number, isCapped: boolean, tz = 0) =>
   [
-    `Limit recorded: until ${stampUtc(limitAt)}${isCapped ? ', the 24-hour deadline, which a run cannot pass' : ''}.`,
+    `Limit recorded: until ${stamp(limitAt, tz)}${isCapped ? ', the 24-hour deadline, which a run cannot pass' : ''}.`,
     'Each "keep going" will say how much of it is left; when it passes, a message says so and the run ends.',
   ].join(' ')
 
