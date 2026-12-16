@@ -29,7 +29,5 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
   explains itself. Clicking the button again turns the mode off, a run
   included. Esc, a refusal or three API errors in a row end a run; with the
   mode on, the user's next request starts a new one.
-- In a headless run (`claude -p`), nothing can follow a turn, so a run lasts
-  one turn and Claude is told to finish within it.
 - The run is kept with the conversation, so a resume brings it back. Claude
   keeps a progress log in `PERSISTENT_LOG.md` in the working directory.

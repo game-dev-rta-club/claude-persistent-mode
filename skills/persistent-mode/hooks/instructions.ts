@@ -17,13 +17,13 @@ export const TOOL_LIMIT = 'persistent_limit'
 /** The full names the model calls the tools by. */
 export type ToolNames = { complete: string; rest: string; limit: string }
 
-export const instructions = (run: PersistentRun, tz: number, { complete, rest, limit }: ToolNames, isHeadless = false) => `# Persistent mode
+export const instructions = (run: PersistentRun, tz: number, { complete, rest, limit }: ToolNames) => `# Persistent mode
 
 This request comes with a 24-hour time budget. Spend it on the strongest result you can reach: keep building, checking and refining, and do not settle for the first version that works.
 
 When you are about to stop, picture the user replying with one word: "continue". Whatever you would do next in that case, do it now, as long as it serves the request.
 
-If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. The session then holds the run to it: finishing is accepted only in its last minutes, and you are told when it has passed.
+If the user names a limit ("at most 15 minutes", "until 5:00"), record it with \`${limit}\` before anything else. The session then holds the run to it: each turn you end before it is followed by "keep going", finishing is accepted only in its last minutes, and a message says when it has passed.
 
 The <current_time_reminder> after each tool result tells you the time. Read every time against it.
 
@@ -41,11 +41,7 @@ While you work, and again before you finish, look for evidence on each of these.
 
 ## How this session keeps going
 
-${
-  isHeadless
-    ? `- This session runs with no one at the prompt (a headless run), so nothing follows your turn: work in this one turn until the request is done.`
-    : `- Ending your turn does not end the request. Each turn you end is followed by an automatic "keep going", until you call \`${complete}\` or the deadline (or the user's limit) passes; then a message says so.`
-}
+- Ending your turn does not end the request. Each turn you end is followed by an automatic "keep going", until you call \`${complete}\` or the deadline passes; then a message says so.
 - When the request is done, call \`${complete}\`, then give the user your final answer and end your turn.
 - To wait on something outside your control (a long build, a scheduled job, a rate limit), call \`${rest}\` with the minutes to wait. The session rests without using tokens and wakes you with "keep going".
 - These tools may be deferred: load them with ToolSearch (\`select:${complete},${rest},${limit}\`) when you need them.
@@ -87,13 +83,11 @@ export const limitSet = (limitAt: number, opensAt: number, isCapped: boolean, co
   ].join(' ')
 
 /** What persistent_complete answers before the user's limit. */
-export const notYet = (now: number, limitAt: number, opensAt: number, isHeadless = false) =>
+export const notYet = (now: number, limitAt: number, opensAt: number) =>
   [
     `Not yet: the limit the user named runs until ${stampUtc(limitAt)}, ${minutesLeft(limitAt - now)} from now, and finishing is accepted from ${stampUtc(opensAt)}.`,
     'Look back at what you have against the checks and decide what would improve it most.',
-    isHeadless
-      ? 'No one is at the prompt to wake this session, so do not end your turn: keep working in it, and call this again once finishing opens.'
-      : 'Write the user a short note of what you found and what you will do next, then end your turn: a "keep going" follows with the time left.',
+    'Write the user a short note of what you found and what you will do next, then end your turn: a "keep going" follows with the time left.',
   ].join(' ')
 
 /** The line tool results carry once the user's limit has passed in the middle of a turn. */
