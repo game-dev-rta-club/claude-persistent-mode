@@ -50,7 +50,7 @@ npx skills@latest add game-dev-rta-club/persistent-mode \
 
 The button appears in conversations you start afterwards. To use it in one project only, run the command from that project without `--global`; it then loads once you trust the project. You can also start a run in one step, from any message box including a new conversation's: type `/persistent` and your request, for example `/persistent build the level editor in at most two hours`.
 
-**Requires:** Claude Code with plugin support (tested with 2.1.345, in the desktop app), and Node.js, npm and Git to install. The button is drawn where Claude Code shows its mode labels, next to the model; where it is not shown, use `/persistent <request>`.
+**Requires:** Claude Code with plugin support (tested with 2.1.345, in the desktop app), and Node.js, npm and Git to install. The button is drawn where Claude Code shows its mode labels, next to the model; where it is not shown, use `/persistent <request>`. "keep going" needs a session someone is at, in the app or the terminal: in a headless run (`claude -p "/persistent …"`) nothing follows the first turn.
 
 ## Good to know
 
