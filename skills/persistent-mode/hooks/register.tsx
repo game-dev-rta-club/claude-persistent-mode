@@ -382,7 +382,9 @@ export const register: Register = on => {
     if (run.mode !== 'working') return { result: 'Persistent mode is not running; there is no run to limit.' }
     const now = await $.clock.now()
     const minutes = Number(input.minutes)
-    const until = typeof input.until === 'string' ? Date.parse(input.until) : Number.NaN
+    // "now": the user said to stop, so the run may finish at once.
+    const isNow = typeof input.until === 'string' && input.until.trim().toLowerCase() === 'now'
+    const until = isNow ? now + 1000 : typeof input.until === 'string' ? Date.parse(input.until) : Number.NaN
     const at = Number.isFinite(minutes) && minutes > 0 ? run.startedAt + minutes * MIN : until
     if (!Number.isFinite(at)) {
       return {

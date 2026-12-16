@@ -88,6 +88,7 @@ export const notYet = (now: number, limitAt: number, opensAt: number) =>
     `Not yet: the limit the user named runs until ${stampUtc(limitAt)}, ${minutesLeft(limitAt - now)} from now, and finishing is accepted from ${stampUtc(opensAt)}.`,
     'Look back at what you have against the checks and decide what would improve it most.',
     'Write the user a short note of what you found and what you will do next, then end your turn: a "keep going" follows with the time left.',
+    'If the user has since told you to stop, record that first with until "now".',
   ].join(' ')
 
 /** The line tool results carry once the user's limit has passed in the middle of a turn. */
@@ -110,7 +111,7 @@ export const limitSchema = {
     until: {
       type: 'string',
       description:
-        'Or the time the limit ends, in ISO 8601 with its offset, such as 2026-12-16T17:00:00+09:00: for "until 5:00", or to move the limit when the user changes it.',
+        'Or the time the limit ends, in ISO 8601 with its offset, such as 2026-12-16T17:00:00+09:00: for "until 5:00", or to move the limit when the user changes it. "now" when the user tells you to stop.',
     },
   },
 } as const

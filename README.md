@@ -33,7 +33,7 @@ Or skip the button: `/persistent <request>` runs that one request in Persistent 
 - **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC.
 - **Thinking at the highest effort** on every request of the run, Claude's own and its "keep going" turns alike.
 - **"keep going"**: each turn that ends is followed by one, so the work continues across turns. Under a limit you named, it also says how much time is left.
-- **A time limit** you name, recorded with `persistent_limit`: finishing before its last minutes (the last minute, or the last twentieth of a longer limit) is refused, and once it passes, tool results tell Claude to wrap up.
+- **A time limit** you name, recorded with `persistent_limit`: finishing before its last minutes (the last minute, or the last twentieth of a longer limit) is refused, and once it passes, tool results tell Claude to wrap up. Tell Claude to stop sooner and it moves the limit to now; the button or Esc stops a run at any time.
 - **Finishing** with the `persistent_complete` tool once the request is done; Claude then gives its final answer.
 - **Resting** with `persistent_rest` while a build or a job runs, without using tokens; the run wakes Claude when the time is up.
 
