@@ -349,3 +349,21 @@ test('completion is accepted at once with under a quarter of the time left', asy
   const result = await $.tool.call({ tool: 'mcp__persistent-mode__persistent_complete', ...answers } as never)
   expect(JSON.stringify(result)).toContain('Accepted')
 })
+
+test('a message during a rest ends it; no late wake-up follows', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'do it' } as never)
+  await $.tool.call({ tool: 'mcp__persistent-mode__persistent_rest', minutes: 10, reason: 'review' } as never)
+  await $.turn.complete(done('t1'))
+
+  await clock.advance(3 * 60_000)
+  await $.prompt.submit({ text: 'the review is back', origin: { kind: 'notification' } } as never)
+  await clock.advance(10 * 60_000)
+  expect(submitted.some(t => t.includes('woke from rest'))).toBe(false)
+
+  await $.turn.complete(done('t2'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toMatch(/^keep going\n/)
+})

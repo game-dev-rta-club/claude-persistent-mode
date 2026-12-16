@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-16
+
+- A message that arrives while Claude rests, from you or from a background task, now ends the rest. Before, the rest's wake-up still came afterwards as a late, extra "keep going".
+
 ## 0.1.0 — 2026-12-16
 
 - First release. A "∞ Persistent" button in the row under the message box turns Persistent mode on for the next request; clicking it again, or `/persistent off`, turns it off.

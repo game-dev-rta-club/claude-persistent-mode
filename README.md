@@ -63,7 +63,7 @@ Rerun the install command to update; nothing updates on its own. See the [releas
 <summary>Install a specific release</summary>
 
 ```sh
-npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.1.0/skills/persistent-mode \
+npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.1.1/skills/persistent-mode \
   --agent claude-code --global --yes
 ```
 

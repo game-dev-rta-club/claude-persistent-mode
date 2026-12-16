@@ -262,6 +262,11 @@ export const register: Register = on => {
     if (run.mode === 'armed' && isFromPerson) {
       await refreshTz($)
       await setRun($, () => ({ ...IDLE, mode: 'working' as const, endAt: now + DAY, startedAt: now, note: 'started' }))
+    } else if (run.mode === 'resting') {
+      // Anything that starts a turn ends the rest: you, a background task's
+      // report, a hook. Its wake-up would only arrive late, queued behind it.
+      wakeTimer?.cancel()
+      await setRun($, r => ({ ...r, mode: 'working' as const, restUntil: 0, note: 'rest ended by a message' }))
     } else if (run.mode === 'paused' && isFromPerson) {
       // A message after an interruption carries on the run.
       await setRun($, r => ({ ...r, mode: 'working' as const, errors: 0, note: 'resumed' }))
