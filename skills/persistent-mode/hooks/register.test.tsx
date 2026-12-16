@@ -94,11 +94,11 @@ test('the button turns it on; the request that starts a run carries the instruct
   await start($)
   expect(await label($)).toBe('∞ Persistent')
 
-  expect(await press($)).toBe('∞ Persistent 🔛')
+  expect(await press($)).toBe('∞ Persistent')
   expect(await isRunning($)).toBe(false)
 
   await $.prompt.submit({ text: 'ブロック崩しを作って' } as never)
-  expect(await label($)).toBe('∞ Persistent 🏃')
+  expect(await label($)).toBe('∞ Persistent 🔁')
   const first = submitted.at(-1)
   expect(first).toMatch(/^ブロック崩しを作って\n# Persistent mode/)
   expect(first).toContain('24-hour time budget')
@@ -149,7 +149,7 @@ test('it stays on: after a run ends, the next request starts another with 24 hou
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t1'))
   expect(await isRunning($)).toBe(false)
-  expect(await label($)).toBe('∞ Persistent 🔛')
+  expect(await label($)).toBe('∞ Persistent')
 
   await clock.advance(10 * 60_000)
   await $.prompt.submit({ text: 'second' } as never)
@@ -252,14 +252,14 @@ test('resting wakes the run at the time asked', async ($, on) => {
   await $.prompt.submit({ text: 'do it' } as never)
   const r = await $.tool.call({ tool: REST, minutes: 10, reason: 'build' } as never)
   expect(JSON.stringify(r)).toContain('Resting until 2026-12-16 07:10:00 UTC')
-  expect(await label($)).toBe('∞ Persistent 💤')
+  expect(await label($)).toBe('∞ Persistent 🔁')
   await $.turn.complete(done('t1'))
 
   await clock.advance(9 * 60_000)
   expect(keepGoings(submitted)).toBe(0)
   await clock.advance(2 * 60_000)
   expect(submitted.find(t => t.startsWith('keep going'))).toContain('woke from rest: build')
-  expect(await label($)).toBe('∞ Persistent 🏃')
+  expect(await label($)).toBe('∞ Persistent 🔁')
 })
 
 test('a rest that reaches the deadline brings the one message, no "keep going"', async ($, on) => {
@@ -314,7 +314,7 @@ test('/persistent <request> is one message: the skill text is the instructions a
   expect(text).toContain('The deadline for this request is 2026-12-17 07:00:00 UTC.')
   expect(text).toContain('<current_time_reminder>It is 2026-12-16 07:00:00 UTC.</current_time_reminder>')
   expect(text.endsWith('The request:\n\nbuild the editor')).toBe(true)
-  expect(await label($)).toBe('∞ Persistent 🏃')
+  expect(await label($)).toBe('∞ Persistent 🔁')
 
   // The skill's own submission is not briefed twice.
   await $.prompt.submit({ text: '/persistent build the editor', command: { name: 'persistent', args: 'build the editor' } } as never)
@@ -335,14 +335,17 @@ test('/persistent <request> is one message: the skill text is the instructions a
 })
 
 test('/persistent with the mode on keeps it on afterwards', async ($, on) => {
-  const { clock } = engine(on)
+  const { clock, submitted } = engine(on)
   await start($)
   await press($)
   await persistent($, 'first')
   await clock.advance(1000)
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t1'))
-  expect(await label($)).toBe('∞ Persistent 🔛')
+  expect(await label($)).toBe('∞ Persistent')
+  await $.prompt.submit({ text: 'second' } as never)
+  expect(briefed(submitted.at(-1))).toBe(true)
+  expect(await label($)).toBe('∞ Persistent 🔁')
 })
 
 test('/persistent alone explains itself and starts nothing; other skills are left alone', async ($, on) => {

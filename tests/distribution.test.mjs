@@ -15,7 +15,7 @@ test('the distributable is one self-contained, portable skill', async () => {
     .split('\n')
     .filter(Boolean)
     .map((file) => file.split('/')[2]);
-  assert.deepEqual([...new Set(tracked)].sort(), ['.claude-plugin', 'SKILL.md', 'hooks', 'types']);
+  assert.deepEqual([...new Set(tracked)].sort(), ['.claude-plugin', 'SKILL.md', 'hooks', 'skills', 'types']);
   const text = await readFile(resolve(directory, 'SKILL.md'), 'utf8');
   const header = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   assert.ok(header, 'skill needs YAML frontmatter');

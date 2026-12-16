@@ -9,8 +9,8 @@ license: MIT
 Persistent mode is the Claude Code plugin beside this file. It adds a
 "∞ Persistent" button to the row under the message box, beside the model.
 
-- Click the button (🔛, orange: it stays on), then send requests. Each
-  request runs (🏃, green; 💤 while resting) with 24 hours of its own. That ceiling never moves; a
+- Click the button (orange: it stays on), then send requests. Each
+  request runs (green, with 🔁) with 24 hours of its own. That ceiling never moves; a
   shorter limit the user names ("in at most 15 minutes", "until 5:00") is
   Claude's to keep.
 - The request that starts a run carries the Persistent mode instructions

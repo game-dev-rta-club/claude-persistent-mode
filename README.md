@@ -20,9 +20,9 @@ A Claude Code plugin. It brings the idea of the Persistent mode in ChatGPT's GPT
 
 ![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when its 24 hours are up.](assets/flow.svg)
 
-1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange with 🔛 and stays on.
-2. Send a request. A run starts on it (green, 🏃; 💤 while it rests) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude plans to fit that and finishes within it.
-3. When the run ends, the button is back to 🔛 and your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
+1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
+2. Send a request. A run starts on it (green, with 🔁) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude plans to fit that and finishes within it.
+3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
 Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was.
 

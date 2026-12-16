@@ -399,7 +399,7 @@ export const register: Register = on => {
 
   // The button, in the row under the message box beside the model: drawn in
   // front of the engine's mode labels. An icon and a colour say the state: dim
-  // with no icon off, 🔛 orange on, 🏃 green working, 💤 green resting.
+  // off, orange on, green with 🔁 while a run is going (resting included).
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const table = $.ui.resolve(e)
     if (!('Button' in table)) return next(e)
@@ -411,9 +411,8 @@ export const register: Register = on => {
       resting: 'success',
     }
     const icon: Partial<Record<PersistentRun['mode'], string>> = {
-      on: '🔛',
-      working: '🏃',
-      resting: '💤',
+      working: '🔁',
+      resting: '🔁',
     }
     const tint = color[run.mode]
     const label = icon[run.mode] ? `∞ Persistent ${icon[run.mode]}` : '∞ Persistent'
