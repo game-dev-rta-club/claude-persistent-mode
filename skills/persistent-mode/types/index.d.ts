@@ -1,29 +1,27 @@
-export type PersistentMode =
-  | 'off'
-  | 'armed'
-  | 'working'
-  | 'resting'
-  | 'paused'
-  | 'done'
-  | 'expired'
+/**
+ * `off`: nothing happens. `on`: the next request from the person starts a run.
+ * `working` / `resting`: a run is going (resting waits without tokens).
+ */
+export type PersistentMode = 'off' | 'on' | 'working' | 'resting'
 
 export type PersistentRun = {
   mode: PersistentMode
-  /** Deadline, ms since the epoch; 0 until the run begins. */
+  /**
+   * Whether the mode stays on after a run ends, so that the next request runs
+   * too: the button turns it on this way; a one-shot `/persistent` does not.
+   */
+  isSticky: boolean
+  /** The run's deadline, 24 hours after its request, ms since the epoch; 0 outside a run. */
   endAt: number
-  /** When the current run began working; 0 before. */
+  /** When the run's request arrived; 0 outside a run. */
   startedAt: number
-  /** How many automatic "keep going" turns have been sent. */
+  /** How many automatic "keep going" turns have been sent in this run. */
   rounds: number
   /** While resting, when to wake; 0 otherwise. */
   restUntil: number
   restReason: string
-  /** Calls of persistent_complete in this run. */
-  completeAttempts: number
   /** API errors in a row. */
   errors: number
-  /** Summary the model gave when the run was accepted as complete. */
-  report: string
   /** One line about the latest event. */
   note: string
 }

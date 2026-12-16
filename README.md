@@ -12,29 +12,31 @@
 
 </div>
 
-**One click, one request, and Claude keeps working on it until the deadline.**
+**One click, and Claude keeps working on each request until it is done, for up to 24 hours.**
 
 A Claude Code plugin. It brings the idea of the Persistent mode in ChatGPT's GPT-6.3 Astra to Claude Code: instead of stopping at the first answer that works, Claude spends the time it is given on improving the result and checking it, and tries to break it before calling it done.
 
 ## How a run goes
 
-![How a run goes: click the ∞ Persistent button, send a request, and Claude works. Each time its turn ends before the deadline, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude reports completion with evidence for seven questions, or when the deadline passes and Claude gives a final report.](assets/flow.svg)
+![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when its 24 hours are up.](assets/flow.svg)
 
-1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange.
-2. Send your request. The run starts (green) and lasts 24 hours, or until the time you name in the conversation: "until 5:00 tomorrow", "for two hours". Claude sets that deadline itself.
-3. Click **∞ Persistent** again whenever you want it to stop.
+1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
+2. Send a request. A run starts on it (green) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude plans to fit that and finishes within it.
+3. When the run ends, the button is orange again and your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
-Or skip the button: `/persistent <request>` starts a run on that request at once.
+Or skip the button: `/persistent <request>` runs that one request in Persistent mode, and leaves the mode as it was.
 
 ## What Claude gets while a run is on
 
-- **Instructions** in the system prompt: use the whole time budget, picture the user replying "continue" and take that next step now, and test a satisfying result the way it is most likely to break.
-- **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the time and what is left. Near the deadline it asks Claude to wrap up.
-- **"keep going"**: each turn that ends before the deadline is followed by one, so the work continues across turns.
-- **Finishing early** only through the `persistent_complete` tool, answering seven questions with evidence: does the requested thing actually happen, what test tried to break it, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next. With over a quarter of the time left, the first report is sent back once.
+- **Instructions** in the system prompt: spend the 24-hour budget on the strongest result, picture the user replying "continue" and take that next step now, keep to a limit the user names, and the deadline in UTC.
+- **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next.
+- **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time in UTC.
+- **Thinking at the highest effort** on every request of the run, Claude's own and its "keep going" turns alike.
+- **"keep going"**: each turn that ends is followed by one, so the work continues across turns.
+- **Finishing** with the `persistent_complete` tool once the request is done; Claude then gives its final answer.
 - **Resting** with `persistent_rest` while a build or a job runs, without using tokens; the run wakes Claude when the time is up.
 
-Esc pauses a run, and your next message carries it on. A refusal, or three API errors in a row, pause it too. After the deadline Claude is asked for a final report once, and the run stops.
+The 24 hours are a ceiling for safety: they never move. A run that reaches them ends with one message telling Claude so, and no further "keep going"; nothing is cut short. Esc, a refusal, or three API errors in a row end a run too; with the mode on, your next request starts a new one.
 
 ## Install
 
@@ -45,15 +47,15 @@ npx skills@latest add game-dev-rta-club/persistent-mode \
   --global --yes
 ```
 
-The button appears in conversations you start afterwards. To use it in one project only, run the command from that project without `--global`; it then loads once you trust the project. You can also start a run in one step, from any message box including a new conversation's: type `/persistent` and your request, for example `/persistent build the level editor by 5:00 tomorrow`.
+The button appears in conversations you start afterwards. To use it in one project only, run the command from that project without `--global`; it then loads once you trust the project. You can also start a run in one step, from any message box including a new conversation's: type `/persistent` and your request, for example `/persistent build the level editor in at most two hours`.
 
 **Requires:** Claude Code with plugin support (tested with 2.1.345, in the desktop app), and Node.js, npm and Git to install. The button is drawn where Claude Code shows its mode labels, next to the model; where it is not shown, use `/persistent <request>`.
 
 ## Good to know
 
-- **A run can use a lot.** It keeps working for up to 24 hours, and every "keep going" is a full turn. Name a deadline when you do not need the whole day.
+- **A run can use a lot.** It keeps working for up to 24 hours, and every "keep going" is a full turn. Say how long you want in the request when you do not need the whole day.
 - **It does not skip permission prompts.** When Claude needs your approval, the run waits for it like any other conversation. "keep going" is sent only while the session is idle, so it never piles up behind a message that is already waiting.
-- **One run per conversation.** The button arms the next request in the conversation you click it in.
+- **The mode belongs to the conversation.** The button turns it on in the conversation you click it in, for every request there until you turn it off.
 - **A run survives a restart.** It is kept with the conversation: resume it, and an idle run carries on.
 - **Claude keeps a progress log,** `PERSISTENT_LOG.md`, in the working directory, so the work survives a compaction. Add it to `.gitignore` if you do not want it committed.
 

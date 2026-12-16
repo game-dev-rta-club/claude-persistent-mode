@@ -1,6 +1,6 @@
 ---
 name: persistent-mode
-description: Use when the user asks about Persistent mode, such as how to turn it on or off, how to give it a deadline, or why Claude keeps sending itself keep going messages.
+description: Use when the user asks about Persistent mode, such as how to turn it on or off, how to limit its time, or why Claude keeps sending itself keep going messages.
 license: MIT
 ---
 
@@ -9,20 +9,20 @@ license: MIT
 Persistent mode is the Claude Code plugin beside this file. It adds a
 "∞ Persistent" button to the row under the message box, beside the model.
 
-- Click the button (it turns orange), then send a request. Claude works on it
-  until the deadline (green while it runs): 24 hours after the request, or the
-  time the user names in the conversation ("until 5:00", "for two hours"),
-  which Claude sets with the `persistent_deadline` tool.
-- While it runs, the system prompt carries the Persistent mode instructions,
-  each tool result carries a `<current_time_reminder>`, and each turn that
-  ends before the deadline is followed by an automatic "keep going".
-- Claude ends early only through `persistent_complete`, answering seven
-  questions with evidence; with over a quarter of the time left, the first
-  call is sent back once. `persistent_rest` waits without using tokens.
-- `/persistent <request>` starts a run on that request in one step; alone, it
-  only explains itself. Clicking the button again turns a run off. Esc, a
-  refusal or three API errors in a row pause the run; the user's next message
-  carries it on. After the deadline Claude is asked for a final report once,
-  then it stops.
+- Click the button (it turns orange and stays on), then send requests. Each
+  request runs (green) with 24 hours of its own. That ceiling never moves; a
+  shorter limit the user names ("in at most 15 minutes", "until 5:00") is
+  Claude's to keep.
+- While it runs, the system prompt carries the Persistent mode instructions
+  (with seven checks for the result), each tool result carries a
+  `<current_time_reminder>` in UTC, requests think at the highest effort, and
+  each turn that ends is followed by an automatic "keep going".
+- Claude ends the run with `persistent_complete` once the request is done,
+  then gives its final answer. `persistent_rest` waits without using tokens.
+  At the 24-hour mark one message tells Claude, and the run ends.
+- `/persistent <request>` runs that one request in Persistent mode; alone, it
+  only explains itself. Clicking the button again turns the mode off, a run
+  included. Esc, a refusal or three API errors in a row end a run; with the
+  mode on, the user's next request starts a new one.
 - The run is kept with the conversation, so a resume brings it back. Claude
   keeps a progress log in `PERSISTENT_LOG.md` in the working directory.

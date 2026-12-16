@@ -2,7 +2,15 @@
 
 ## 0.2.0 — 2026-12-16
 
-- `/persistent` is now one shot: `/persistent <request>` starts a run on that request at once, sent as your own message, so a run can start from a new conversation's first message. It no longer turns Persistent mode on or off: `/persistent` alone, `on` or `off` only explain how to use it, and the ∞ Persistent button does the switching.
+Brought closer to how Persistent mode works in Codex.
+
+- The button now keeps Persistent mode on until you turn it off, and each request runs with 24 hours of its own. A message sent during a run joins it without moving its deadline.
+- The 24 hours are a fixed ceiling. The `persistent_deadline` tool is gone: a shorter limit you name in the request is Claude's to keep. A run that reaches 24 hours ends with one message saying so, instead of a demand for a final report; nothing is cut short.
+- Finishing is one call: `persistent_complete` ends the run at once, with no questions and no sending back. The seven checks for a result are part of the instructions instead, for Claude to use while it works.
+- Times are given in UTC, `It is … UTC.` after each tool result, and the instructions name your time zone once.
+- Requests of a run think at the highest effort.
+- Esc, a refusal or three API errors in a row end a run; with the mode on, your next request starts a new one.
+- `/persistent <request>` runs one request in Persistent mode at once, sent as your own message, and leaves the mode as it was. `/persistent` alone, `on` or `off` only explain how to use it.
 
 ## 0.1.2 — 2026-12-16
 
