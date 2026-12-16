@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" role="img" aria-labelledby="t">
+  <title id="t">How a run goes: click the ∞ Persistent button, send a request, and Claude works. Each time its turn ends before the deadline, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude reports completion with evidence for seven questions, or when the deadline passes and Claude gives a final report.</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#8a8580"/>
+    </marker>
+  </defs>
+  <rect width="760" height="250" rx="16" fill="#faf9f7"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#2b2926">
+    <rect x="24" y="92" width="130" height="56" rx="10" fill="#fff" stroke="#d97757" stroke-width="2"/>
+    <text x="89" y="116" text-anchor="middle" font-weight="600" fill="#d97757">∞ Persistent</text>
+    <text x="89" y="135" text-anchor="middle" font-size="12" fill="#6b6661">click, then send</text>
+
+    <line x1="154" y1="120" x2="214" y2="120" stroke="#8a8580" stroke-width="2" marker-end="url(#a)"/>
+
+    <rect x="218" y="92" width="150" height="56" rx="10" fill="#fff" stroke="#3f9e52" stroke-width="2"/>
+    <text x="293" y="116" text-anchor="middle" font-weight="600">Claude works</text>
+    <text x="293" y="135" text-anchor="middle" font-size="12" fill="#6b6661">time after every tool</text>
+
+    <path d="M258 92 C 258 54, 328 54, 328 88" fill="none" stroke="#3f9e52" stroke-width="2" marker-end="url(#a)"/>
+    <text x="293" y="26" text-anchor="middle" font-size="13" fill="#3f9e52" font-weight="600">"keep going" + the time</text>
+    <text x="293" y="44" text-anchor="middle" font-size="12" fill="#6b6661">each turn that ends early</text>
+
+    <line x1="368" y1="108" x2="470" y2="74" stroke="#8a8580" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="368" y1="132" x2="470" y2="170" stroke="#8a8580" stroke-width="2" marker-end="url(#a)"/>
+
+    <rect x="474" y="44" width="262" height="60" rx="10" fill="#fff" stroke="#8a8580" stroke-width="1.5"/>
+    <text x="490" y="68" font-weight="600">Done early</text>
+    <text x="490" y="88" font-size="12" fill="#6b6661">7 questions answered with evidence</text>
+
+    <rect x="474" y="142" width="262" height="60" rx="10" fill="#fff" stroke="#8a8580" stroke-width="1.5"/>
+    <text x="490" y="166" font-weight="600">Deadline</text>
+    <text x="490" y="186" font-size="12" fill="#6b6661">24 h, or the time you name: final report</text>
+  </g>
+</svg>

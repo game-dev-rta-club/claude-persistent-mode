@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0 — 2026-12-16
+
+- First release. A "∞ Persistent" button in the row under the message box turns Persistent mode on for the next request; clicking it again, or `/persistent off`, turns it off.
+- While a run is on, the system prompt carries the Persistent mode instructions, each tool result carries the current time and what is left, and each turn that ends before the deadline is followed by an automatic "keep going".
+- The deadline is 24 hours after the request, or the time named in the conversation, which Claude sets with `persistent_deadline`; it never goes past 24 hours after the start.
+- Claude ends early only through `persistent_complete`, answering seven questions with evidence; with over a quarter of the time left, the first call is sent back once. `persistent_rest` waits for a build or a job without using tokens.
+- Esc pauses a run, a rest included, and your next message carries it on; a refusal or three API errors in a row pause it too. After the deadline Claude is asked for a final report once.
+- A run is kept with the conversation: after a restart or a resume, an idle run carries on.
+- The local time zone comes from the system (`date`, or PowerShell on Windows), read again when a run starts.
