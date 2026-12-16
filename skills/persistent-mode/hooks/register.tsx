@@ -48,6 +48,9 @@ const IDLE: PersistentRun = {
 const runAtom = atom({ plugin: 'persistent-mode', key: 'run' } as const, IDLE, { shape: 'run-1' })
 const tzAtom = atom({ plugin: 'persistent-mode', key: 'tz' } as const, 0)
 
+const USAGE =
+  'Type your request after the command, for example: /persistent build the level editor by 5:00 tomorrow. To turn Persistent mode on or off, use the ∞ Persistent button.'
+
 const isLive = (run: PersistentRun) => run.mode === 'working' || run.mode === 'resting'
 const isOff = (run: PersistentRun) => run.mode === 'off' || run.mode === 'done' || run.mode === 'expired'
 
@@ -217,8 +220,8 @@ export const register: Register = on => {
 
     await $.command.register({
       name: 'persistent',
-      description: 'Persistent mode: keep working on your next request until its deadline (run again, or /persistent off, to turn it off)',
-      argumentHint: '[on | off]',
+      description: 'Run this request in Persistent mode: Claude keeps working on it until its deadline',
+      argumentHint: '<request>',
     })
     await $.tool.register({
       name: TOOL_COMPLETE,
@@ -447,20 +450,27 @@ export const register: Register = on => {
 
   // ---- the person's side ----------------------------------------------------
 
+  // One shot: `/persistent <request>` starts a run with that request, sent as
+  // the person's own words. It switches nothing; the button does that.
   on('command.run', { command: 'persistent' }, async ($, e) => {
-    const arg = e.args.trim().toLowerCase()
-    if (arg === 'off' || arg === 'stop') {
-      await turnOff($)
-
-      return { text: 'Persistent mode is off.' }
+    const request = e.args.trim()
+    if (!request || /^(on|off|stop)$/i.test(request)) return { text: USAGE }
+    wakeTimer?.cancel()
+    nextTimer?.cancel()
+    await refreshTz($)
+    const now = await $.clock.now()
+    await setRun($, () => ({ ...IDLE, mode: 'working' as const, endAt: now + DAY, startedAt: now, note: 'started by /persistent' }))
+    // Typed by the person, the request goes out as their own turn. Run any
+    // other way (by another plugin, in a test) the engine refuses that from
+    // inside this hook: it is sent once the hook has returned instead.
+    const prompt = { text: request, asUser: true as const }
+    try {
+      await $.prompt.submit({ ...prompt, consent: 'Typed /persistent with a request' })
+    } catch {
+      $.clock.after(0, () => void $.prompt.submit(prompt))
     }
-    const before = await read($, runAtom)
-    if (arg !== 'on' || isOff(before)) await toggle($)
-    const run = await read($, runAtom)
 
-    return {
-      text: run.mode === 'armed' ? 'Persistent mode is on: your next request runs until its deadline.' : 'Persistent mode is off.',
-    }
+    return { text: 'Persistent mode: working on this request until its deadline.' }
   })
 
   // The button, in the row under the message box beside the model: drawn in

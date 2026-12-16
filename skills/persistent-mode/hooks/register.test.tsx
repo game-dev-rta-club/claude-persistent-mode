@@ -39,8 +39,10 @@ const engine = (on: On) => {
   on('tool.register', (_, e) => ({ value: { tool: `mcp__persistent-mode__${e.name}` } }))
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  const events: { origin?: { kind?: string; asUser?: true } }[] = []
   on('prompt.submit', (_, e) => {
     submitted.push([e.text, ...(e.context ?? [])].join('\n'))
+    events.push(e as never)
 
     return { text: e.text, context: e.context }
   })
@@ -48,7 +50,7 @@ const engine = (on: On) => {
   on('tool.call', () => ({ result: 'ok' }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
 
-  return { clock, submitted, session, commands }
+  return { clock, submitted, session, commands, events }
 }
 
 /** Presses the ∞ button and answers what it shows. */
@@ -200,18 +202,47 @@ test('resting wakes the run at the time asked', async ($, on) => {
   expect(submitted.find(t => t.startsWith('keep going'))).toContain('woke from rest: build')
 })
 
-test('/persistent toggles like the button, and "off" stops', async ($, on) => {
-  engine(on)
+test('/persistent with a request starts a run on it at once, sent as the person\'s words', async ($, on) => {
+  const { clock, submitted, events: sent } = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const a = await $.command.run({ command: 'persistent', args: '' } as never)
-  expect(JSON.stringify(a)).toContain('Persistent mode is on')
-  const b = await $.command.run({ command: 'persistent', args: '' } as never)
-  expect(JSON.stringify(b)).toContain('Persistent mode is off')
-  await $.command.run({ command: 'persistent', args: '' } as never)
-  await $.prompt.submit({ text: 'do it' } as never)
-  const c = await $.command.run({ command: 'persistent', args: 'off' } as never)
-  expect(JSON.stringify(c)).toContain('Persistent mode is off')
+  const out = await $.command.run({ command: 'persistent', args: '  build the editor by 5:00  ' } as never)
+  await clock.advance(0)
+  expect(JSON.stringify(out)).toContain('working on this request')
+  expect(submitted.at(-1)).toBe('build the editor by 5:00')
+  expect(sent.at(-1)?.origin).toMatchObject({ kind: 'plugin', asUser: true })
+  expect(await instructionsOf($)).toContain('24 h')
+
+  await $.turn.complete(done('t1'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toMatch(/^keep going\n/)
+})
+
+test('/persistent alone, or with on / off, explains itself and changes nothing', async ($, on) => {
+  const { submitted } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  for (const args of ['', 'on', 'OFF', 'stop']) {
+    const out = await $.command.run({ command: 'persistent', args } as never)
+    expect(JSON.stringify(out)).toContain('Type your request after the command')
+  }
+  expect(submitted.length).toBe(0)
   expect(await instructionsOf($)).toBeUndefined()
+})
+
+test('/persistent during a run starts a fresh one on the new request', async ($, on) => {
+  const { clock, submitted } = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await press($)
+  await $.prompt.submit({ text: 'first' } as never)
+  await $.tool.call({ tool: DEADLINE, until: '30m' } as never)
+  await clock.advance(20 * 60_000)
+  await $.command.run({ command: 'persistent', args: 'second' } as never)
+  await clock.advance(0)
+  expect(submitted.at(-1)).toBe('second')
+  expect(await instructionsOf($)).toContain('24 h')
+  await $.tool.call({ tool: 'Bash', command: 'ls' } as never)
+  await $.turn.complete(done('t2'))
+  await clock.advance(1000)
+  expect(submitted.at(-1)).toContain('24 h left')
 })
 
 test('three API errors in a row pause the run; one is retried after a minute', async ($, on) => {
@@ -309,14 +340,6 @@ test('after a restart or reload, an idle run carries on; a busy one is left to i
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(5000)
   expect(submitted.find(t => t.startsWith('keep going'))).toContain('keep going (resumed)')
-})
-
-test('/persistent on only turns it on', async ($, on) => {
-  engine(on)
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.command.run({ command: 'persistent', args: 'on' } as never)
-  const again = await $.command.run({ command: 'persistent', args: 'on' } as never)
-  expect(JSON.stringify(again)).toContain('Persistent mode is on')
 })
 
 test('the button keeps what is drawn beside it', async ($, on) => {

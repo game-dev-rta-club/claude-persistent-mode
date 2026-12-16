@@ -19,7 +19,8 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
 - Claude ends early only through `persistent_complete`, answering seven
   questions with evidence; with over a quarter of the time left, the first
   call is sent back once. `persistent_rest` waits without using tokens.
-- Clicking the button again, or `/persistent off`, turns it off. Esc, a
+- `/persistent <request>` starts a run on that request in one step; alone, it
+  only explains itself. Clicking the button again turns a run off. Esc, a
   refusal or three API errors in a row pause the run; the user's next message
   carries it on. After the deadline Claude is asked for a final report once,
   then it stops.

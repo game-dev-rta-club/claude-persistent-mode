@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 — 2026-12-16
+
+- `/persistent` is now one shot: `/persistent <request>` starts a run on that request at once, sent as your own message, so a run can start from a new conversation's first message. It no longer turns Persistent mode on or off: `/persistent` alone, `on` or `off` only explain how to use it, and the ∞ Persistent button does the switching.
+
 ## 0.1.2 — 2026-12-16
 
 - Send "keep going" and the final-report prompt only while the session is idle. When a turn ends with another message already waiting, or while a permission prompt or a background agent keeps the session busy, Persistent mode now waits and looks again, so a second "keep going" is never queued behind the first.

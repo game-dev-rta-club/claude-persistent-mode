@@ -24,6 +24,8 @@ A Claude Code plugin. It brings the idea of the Persistent mode in ChatGPT's GPT
 2. Send your request. The run starts (green) and lasts 24 hours, or until the time you name in the conversation: "until 5:00 tomorrow", "for two hours". Claude sets that deadline itself.
 3. Click **∞ Persistent** again whenever you want it to stop.
 
+Or skip the button: `/persistent <request>` starts a run on that request at once.
+
 ## What Claude gets while a run is on
 
 - **Instructions** in the system prompt: use the whole time budget, picture the user replying "continue" and take that next step now, and test a satisfying result the way it is most likely to break.
@@ -43,9 +45,9 @@ npx skills@latest add game-dev-rta-club/persistent-mode \
   --global --yes
 ```
 
-The button appears in conversations you start afterwards. To use it in one project only, run the command from that project without `--global`; it then loads once you trust the project. `/persistent` works like the button; `/persistent on` and `/persistent off` set it either way.
+The button appears in conversations you start afterwards. To use it in one project only, run the command from that project without `--global`; it then loads once you trust the project. You can also start a run in one step, from any message box including a new conversation's: type `/persistent` and your request, for example `/persistent build the level editor by 5:00 tomorrow`.
 
-**Requires:** Claude Code with plugin support (tested with 2.1.345, in the desktop app), and Node.js, npm and Git to install. The button is drawn where Claude Code shows its mode labels, next to the model; in the terminal, use `/persistent`.
+**Requires:** Claude Code with plugin support (tested with 2.1.345, in the desktop app), and Node.js, npm and Git to install. The button is drawn where Claude Code shows its mode labels, next to the model; where it is not shown, use `/persistent <request>`.
 
 ## Good to know
 
@@ -63,7 +65,7 @@ Rerun the install command to update; nothing updates on its own. See the [releas
 <summary>Install a specific release</summary>
 
 ```sh
-npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.1.2/skills/persistent-mode \
+npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.2.0/skills/persistent-mode \
   --agent claude-code --global --yes
 ```
 
