@@ -34,5 +34,5 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
 - The run is kept with the conversation, so a resume brings it back. Claude
   keeps a progress log in `PERSISTENT_LOG.md` in the working directory.
 - To update, rerun the install command:
-  `npx skills@latest add game-dev-rta-club/persistent-mode --skill persistent-mode --agent claude-code --global --yes`.
+  `npx skills@latest add game-dev-rta-club/claude-persistent-mode --skill persistent-mode --agent claude-code --global --yes`.
   To remove it: `npx skills@latest remove persistent-mode --agent claude-code --global --yes`.

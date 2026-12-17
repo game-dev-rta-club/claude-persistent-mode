@@ -2,12 +2,12 @@
   <img src="assets/logo.svg" width="112" height="112" alt="Persistent mode logo: an infinity loop drawn in one stroke, with a dot on it.">
 </p>
 
-<h1 align="center">Persistent mode</h1>
+<h1 align="center">Persistent mode for Claude Code</h1>
 
 <div align="center">
 
-[![CI](https://github.com/game-dev-rta-club/persistent-mode/actions/workflows/ci.yml/badge.svg)](https://github.com/game-dev-rta-club/persistent-mode/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/game-dev-rta-club/persistent-mode)](https://github.com/game-dev-rta-club/persistent-mode/releases/latest)
+[![CI](https://github.com/game-dev-rta-club/claude-persistent-mode/actions/workflows/ci.yml/badge.svg)](https://github.com/game-dev-rta-club/claude-persistent-mode/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/game-dev-rta-club/claude-persistent-mode)](https://github.com/game-dev-rta-club/claude-persistent-mode/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 </div>
@@ -39,7 +39,7 @@ Or skip the button: `/persistent <request>` runs that one request in Persistent 
 **Requires:** Claude Code with plugin support (tested with 2.1.335 in the desktop app and 2.1.349 in the terminal), and Node.js, npm and Git for the installer.
 
 ```sh
-npx skills@latest add game-dev-rta-club/persistent-mode \
+npx skills@latest add game-dev-rta-club/claude-persistent-mode \
   --skill persistent-mode \
   --agent claude-code \
   --global --yes
@@ -101,13 +101,13 @@ For a project install, run it from that project without `--global`. Progress log
 
 ```sh
 npx skills@latest add --agent claude-code --global --yes \
-  https://github.com/game-dev-rta-club/persistent-mode/tree/v0.3.0/skills/persistent-mode
+  https://github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.0/skills/persistent-mode
 ```
 
 </details>
 
 ## Project
 
-An independent project, not affiliated with OpenAI. The instructions are written for this plugin.
+An independent project, not affiliated with Anthropic or OpenAI. The instructions are written for this plugin.
 
 [Game Dev RTA Club](https://github.com/game-dev-rta-club) · [MIT](LICENSE) · [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md)

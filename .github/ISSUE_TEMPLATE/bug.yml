@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not report security vulnerabilities here. Use the private process in [SECURITY.md](https://github.com/game-dev-rta-club/persistent-mode/blob/main/SECURITY.md).
+        Do not report security vulnerabilities here. Use the private process in [SECURITY.md](https://github.com/game-dev-rta-club/claude-persistent-mode/blob/main/SECURITY.md).
   - type: dropdown
     id: surface
     attributes:

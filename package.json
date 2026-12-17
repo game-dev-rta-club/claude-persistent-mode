@@ -5,7 +5,7 @@
   "description": "Persistent mode for Claude Code: Claude keeps working on each request until it is done, for up to 24 hours",
   "type": "module",
   "license": "MIT",
-  "repository": "github:game-dev-rta-club/persistent-mode",
+  "repository": "github:game-dev-rta-club/claude-persistent-mode",
   "engines": { "node": ">=24" },
   "scripts": { "test": "node --test \"tests/**/*.test.mjs\"" }
 }
