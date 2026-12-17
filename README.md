@@ -21,12 +21,16 @@ A Claude Code plugin. It brings the idea of Persistent mode, from GPT-6.3 Astra 
 ![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when your limit or its 24 hours are up.](assets/flow.svg)
 
 1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
-2. Send a request. A run starts on it (green, with 🔁) with 24 hours of its own. If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit and keeps improving the result until its last minutes, keeping back only what the final check and answer need. Each "keep going" says how much of it is left, and when it passes, one message says so and the run ends.
-3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
-| On | During a run |
-| :---: | :---: |
-| <img src="assets/button-on.png" width="323" height="92" alt="The row under the message box in the Claude desktop app: ∞ Persistent in orange, beside the model."> | <img src="assets/button-running.png" width="323" height="92" alt="The same row during a run: ∞ Persistent 🔁 in green."> |
+   <img src="assets/button-on.png" width="323" height="92" alt="The row under the message box in the Claude desktop app: ∞ Persistent in orange, beside the model.">
+
+2. Send a request. A run starts on it (green, with 🔁) with 24 hours of its own.
+
+   <img src="assets/button-running.png" width="323" height="92" alt="The same row during a run: ∞ Persistent 🔁 in green.">
+
+   If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit and keeps improving the result until its last minutes, keeping back only what the final check and answer need. Each "keep going" says how much of it is left, and when it passes, one message says so and the run ends.
+
+3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
 Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was. It works from any message box, including a new conversation's; sent during a run, it starts a new run on that request.
 
