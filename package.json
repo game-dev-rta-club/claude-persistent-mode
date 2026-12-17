@@ -1,8 +1,8 @@
 {
   "name": "@game-dev-rta-club/persistent-mode",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Persistent mode for Claude Code: keep working on one request until its deadline",
+  "description": "Persistent mode for Claude Code: Claude keeps working on each request until it is done, for up to 24 hours",
   "type": "module",
   "license": "MIT",
   "repository": "github:game-dev-rta-club/persistent-mode",

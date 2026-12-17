@@ -1,6 +1,6 @@
 ---
 name: persistent-mode
-description: Use when the user asks about Persistent mode, such as how to turn it on or off, how to limit its time, or why Claude keeps sending itself keep going messages.
+description: Use when the user asks about Persistent mode, such as how to turn it on or off, how to limit its time, how to update or remove it, or why Claude keeps sending itself keep going messages.
 license: MIT
 ---
 
@@ -24,11 +24,15 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
   then gives its final answer. `persistent_rest` waits without using tokens.
   At the 24-hour mark one message tells Claude, and the run ends.
 - `/persistent <request>`, a skill, runs that one request in Persistent mode
-  as one message: the instructions and the request together. Alone, it only
-  explains itself. Clicking the button again turns the mode off, a run
-  included. Esc, a refusal or three API errors in a row end a run; with the
-  mode on, the user's next request starts a new one.
+  as one message: the instructions and the request together; sent during a
+  run, it starts a new run on that request. Alone, it only explains itself.
+  Clicking the button again turns the mode off and stops any run. Esc, a
+  refusal or three API errors in a row end a run; with the mode on, the
+  user's next request starts a new one.
 - "keep going" needs the app or the terminal: in a headless run (`claude -p`)
   nothing follows the first turn.
 - The run is kept with the conversation, so a resume brings it back. Claude
   keeps a progress log in `PERSISTENT_LOG.md` in the working directory.
+- To update, rerun the install command:
+  `npx skills@latest add game-dev-rta-club/persistent-mode --skill persistent-mode --agent claude-code --global --yes`.
+  To remove it: `npx skills@latest remove persistent-mode --agent claude-code --global --yes`.

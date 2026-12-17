@@ -1,0 +1,62 @@
+name: Bug report
+description: A run did something wrong, such as a missing or doubled "keep going", a limit not kept, or a button that does not respond.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here. Use the private process in [SECURITY.md](https://github.com/game-dev-rta-club/persistent-mode/blob/main/SECURITY.md).
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where it ran
+      options:
+        - Claude desktop app
+        - Terminal (claude)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: The plugin version, from ~/.claude/skills/persistent-mode/.claude-plugin/plugin.json for a global install, and Claude Code's (`claude --version`).
+      placeholder: persistent-mode 0.3.0, Claude Code 2.1.349
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: The request
+      description: What you asked, with any time limit you named. Remove anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: What the run did, with times if you have them, such as when each "keep going" came and when the run ended.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 26, Windows 11, Ubuntu 24.04
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed secrets and personal information from this report.
+          required: true
+        - label: I searched existing issues for the same problem.
+          required: true

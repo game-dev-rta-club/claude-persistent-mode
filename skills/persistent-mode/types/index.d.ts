@@ -18,9 +18,8 @@ export type PersistentRun = {
   /**
    * The time limit the user named for this request ("at most 15 minutes"), as
    * Claude recorded it with persistent_limit, ms since the epoch; 0 when none.
-   * Never past endAt. Before it, finishing is refused until its last minutes
-   * and each turn that ends is followed by "keep going"; once it passes, one
-   * message says so and the run ends.
+   * Never past endAt. Each "keep going" says how much of it is left; once it
+   * passes, one message says so and the run ends.
    */
   limitAt: number
   /**

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" role="img" aria-labelledby="t">
-  <title id="t">How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when its 24 hours are up.</title>
+  <title id="t">How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when your limit or its 24 hours are up.</title>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 Z" fill="#8a8580"/>
@@ -29,7 +29,7 @@
     <text x="490" y="88" font-size="12" fill="#6b6661">Claude says so, then answers</text>
 
     <rect x="474" y="142" width="262" height="60" rx="10" fill="#fff" stroke="#8a8580" stroke-width="1.5"/>
-    <text x="490" y="166" font-weight="600">24 hours up</text>
+    <text x="490" y="166" font-weight="600">Your limit or 24 hours up</text>
     <text x="490" y="186" font-size="12" fill="#6b6661">one message says so; the run ends</text>
   </g>
 </svg>

@@ -1,7 +1,7 @@
 {
   "name": "persistent-mode",
-  "version": "0.2.0",
-  "description": "Persistent mode for Claude Code: one click, and Claude keeps working on your next request until its deadline, up to 24 hours, improving and checking its work as it goes.",
+  "version": "0.3.0",
+  "description": "Persistent mode for Claude Code: one click, and Claude keeps working on each request until it is done, for up to 24 hours, improving and checking its work as it goes.",
   "types": "./types/index.d.ts",
   "author": { "name": "Game Dev RTA Club" },
   "license": "MIT"

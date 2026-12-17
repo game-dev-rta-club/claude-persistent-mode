@@ -1,7 +1,7 @@
 // The text the model reads while Persistent mode runs.
 //
-// Written for this plugin. It aims at the behaviour of the Persistent mode in
-// ChatGPT's GPT-6.3 Astra: spend the time budget on the strongest result,
+// Written for this plugin. It aims at the behaviour of Persistent mode in
+// GPT-6.3 Astra, in ChatGPT and Codex: spend the time budget on the strongest result,
 // check it the way it is most likely to fail, and stop only when more time
 // would not improve it. The last part describes how this plugin keeps the
 // session going. A limit the user names is recorded with persistent_limit, so
