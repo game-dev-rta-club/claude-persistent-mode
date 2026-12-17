@@ -44,7 +44,7 @@ The button is drawn where Claude Code shows its mode labels, next to the model; 
 ## Example
 
 ```text
-/persistent Make a breakout game for the browser, with flashy, satisfying hits. Take at most 15 minutes.
+/persistent Make a flashy, satisfying breakout game in at most 15 minutes.
 ```
 
 Claude records the 15-minute limit first, builds a playable version, then keeps improving and checking it until the limit's last minute. In two test runs of a request like this one, with Claude Opus 5.5, the first playable game came after about 8 minutes, and the final answer at 14 minutes 11 seconds.
@@ -92,8 +92,8 @@ For a project install, run it from that project without `--global`. Progress log
 <summary>Install a specific release</summary>
 
 ```sh
-npx skills@latest add https://github.com/game-dev-rta-club/persistent-mode/tree/v0.3.0/skills/persistent-mode \
-  --agent claude-code --global --yes
+npx skills@latest add --agent claude-code --global --yes \
+  https://github.com/game-dev-rta-club/persistent-mode/tree/v0.3.0/skills/persistent-mode
 ```
 
 </details>
