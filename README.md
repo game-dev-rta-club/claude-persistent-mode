@@ -101,7 +101,7 @@ For a project install, run it from that project without `--global`. Progress log
 
 ```sh
 npx skills@latest add --agent claude-code --global --yes \
-  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.0/skills/persistent-mode
+  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.1/skills/persistent-mode
 ```
 
 </details>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-17
+
+- `/persistent-mode`, the skill that explains the plugin, no longer shows up in the slash command list, so typing `/persistent` offers only the command that starts a run. A request sent with `/persistent-mode` did not start a run: Claude read the explanation and worked on the request without Persistent mode. Claude still reads the explanation when you ask about Persistent mode, and typing `/persistent-mode` now says it is not a command.
+
 ## 0.3.0 — 2026-12-17
 
 Brought closer to how Persistent mode works in Codex.

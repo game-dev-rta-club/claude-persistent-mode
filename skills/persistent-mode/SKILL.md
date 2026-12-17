@@ -2,6 +2,7 @@
 name: persistent-mode
 description: Use when the user asks about Persistent mode, such as how to turn it on or off, how to limit its time, how to update or remove it, or why Claude keeps sending itself keep going messages.
 license: MIT
+user-invocable: false
 ---
 
 # Persistent mode
