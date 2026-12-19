@@ -19,6 +19,9 @@ export const stampUtc = (ms: number) => {
 export const stamp = (ms: number, tz: number) =>
   tz === 0 ? stampUtc(ms) : `${stampUtc(ms)} (${stampUtc(ms + tz * MIN).slice(0, -4)} ${offsetLabel(tz)})`
 
+/** 16:10, the time of day in the person's zone. */
+export const clockTime = (ms: number, tz: number) => stampUtc(ms + tz * MIN).slice(11, 16)
+
 /** UTC+09:00 */
 export const offsetLabel = (tz: number) => {
   const sign = tz < 0 ? '-' : '+'

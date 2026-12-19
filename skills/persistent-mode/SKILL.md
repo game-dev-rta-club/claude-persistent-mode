@@ -12,12 +12,14 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
 
 - Click the button (orange: it stays on), then send requests. Each
   request runs (green, with 🔁) with 24 hours of its own. That ceiling never moves.
+  While a run rests, the button also shows when it wakes ("wakes 10:46").
 - A shorter limit the user names ("in at most 15 minutes", "until 5:00") is
   recorded with `persistent_limit`. Claude keeps improving the result until
   its last minutes; each "keep going" says how much is left, and one
   message says when it has passed, which ends the run.
 - The request that starts a run carries the Persistent mode instructions
-  (with seven checks for the result; sent again after a compaction), not the
+  (with seven checks for Claude to use on its own result, which its answers do
+  not go through unless asked; sent again after a compaction), not the
   system prompt, so they arrive mid-conversation too. Each tool result carries a
   `<current_time_reminder>` in UTC and local time, requests think at the highest effort, and
   each turn that ends is followed by an automatic "keep going".

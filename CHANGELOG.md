@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — 2026-12-19
+
+- The seven checks are for Claude to use on its own work. Its answers now speak to your request and no longer go through the checks one by one unless you ask; a check comes up only where its result matters to you, such as an important part that is still unverified.
+- While a run rests, waiting on something such as a long build, the button shows when it wakes: `∞ Persistent 🔁 wakes 10:46`. Before, a resting run looked as if it had stopped.
+
 ## 0.3.1 — 2026-12-17
 
 - `/persistent-mode`, the skill that explains the plugin, no longer shows up in the slash command list, so typing `/persistent` offers only the command that starts a run. A request sent with `/persistent-mode` did not start a run: Claude read the explanation and worked on the request without Persistent mode. Claude still reads the explanation when you ask about Persistent mode, and typing `/persistent-mode` now says it is not a command.

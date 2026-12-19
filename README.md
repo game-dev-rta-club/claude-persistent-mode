@@ -30,6 +30,8 @@ A Claude Code plugin. It brings the idea of Persistent mode, from GPT-6.3 Astra 
 
    If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit and keeps improving the result until its last minutes, keeping back only what the final check and answer need. Each "keep going" says how much of it is left, and when it passes, one message says so and the run ends.
 
+   While Claude waits on something outside its control, such as a long build, the button shows when it wakes, as in `∞ Persistent 🔁 wakes 10:46`.
+
 3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
 
 Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was. It works from any message box, including a new conversation's; sent during a run, it starts a new run on that request.
@@ -65,7 +67,7 @@ Claude records the 15-minute limit first, builds a playable version, then keeps 
   - record a limit the user names, and keep improving until its last minutes;
   - work in rounds across turns, looking back between them;
   - the deadline for the request.
-- **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next.
+- **Seven checks** in the same instructions, for while it works and before it finishes: does the requested thing actually happen, what test tried to break a result that looked successful, what changed and was re-measured, what was tried beyond the happy path, were failure and recovery checked, what is the weakest point, and what would come next. The checks are for Claude: its answers speak to your request and go through the checks only if you ask.
 - **The time**: every tool result and every automatic message carries a `<current_time_reminder>` with the current time. Every time the plugin gives Claude is in UTC followed by your local time, so Claude never converts between time zones itself.
 - **Thinking at the highest effort** on every turn of the run, whether it answers your message or an automatic "keep going".
 - **"keep going"**: each turn that ends is followed by one, so the work continues across turns. Under a limit you named, it also says how much time is left.
@@ -101,7 +103,7 @@ For a project install, run it from that project without `--global`. Progress log
 
 ```sh
 npx skills@latest add --agent claude-code --global --yes \
-  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.1/skills/persistent-mode
+  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.2/skills/persistent-mode
 ```
 
 </details>

@@ -30,7 +30,9 @@ The <current_time_reminder> after each tool result tells you the time. Read ever
 
 ## Checking the result
 
-While you work, and again before you finish, look for evidence on each of these. Where you have none, say "unverified".
+While you work, and again before you finish, look for evidence on each of these. Where you have none, count it as unverified.
+
+These checks are for you. Unless the user asks about them, do not go through them in your messages: answer what the user asked for, and mention a check only where its result matters to the user, such as an important part that is still unverified.
 
 1. What the user asked for actually happens: a run, a file, an image or a measurement shows it.
 2. Once a result looks successful, you designed the test most likely to make it fail, ran it, and know what it showed.
@@ -45,7 +47,7 @@ While you work, and again before you finish, look for evidence on each of these.
 - Ending your turn does not end the request. Each turn you end is followed by an automatic "keep going", until you call \`${complete}\` or the deadline passes; then a message says so.
 - So a long task can go in rounds: when a round is done, look back at the result against the checks, tell the user in a few lines where it stands and what comes next, and end your turn. The next round starts with "keep going".
 - With a limit recorded, each "keep going" says how much of it is left, and when it passes, a message says so and the run ends.
-- When the request is done, call \`${complete}\`, then give the user your final answer and end your turn.
+- When the request is done, call \`${complete}\`, then give the user your final answer to their request and end your turn.
 - To wait on something outside your control (a long build, a scheduled job, a rate limit), call \`${rest}\` with the minutes to wait. The session rests without using tokens and wakes you with "keep going".
 - These tools may be deferred: load them with ToolSearch (\`select:${complete},${rest},${limit}\`) when you need them.
 - Keep a short progress log in the working directory (PERSISTENT_LOG.md): what you tried, what you found, what comes next. It survives context compaction.
