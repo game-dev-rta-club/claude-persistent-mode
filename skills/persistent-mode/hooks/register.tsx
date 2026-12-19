@@ -453,8 +453,8 @@ export const register: Register = on => {
 
   // The button, in the row under the message box beside the model: drawn in
   // front of the engine's mode labels. An icon and a colour say the state: dim
-  // off, orange on, green with 🔁 while a run is going. A rest adds the time it
-  // wakes, so a run waiting on something does not look stuck.
+  // off, orange on, green with 🔁 while a run is going. A rest shows 🕑 and the
+  // time it wakes instead, so a run waiting on something does not look stuck.
   on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
     const table = $.ui.resolve(e)
     if (!('Button' in table)) return next(e)
@@ -467,10 +467,10 @@ export const register: Register = on => {
     }
     const icon: Partial<Record<PersistentRun['mode'], string>> = {
       working: '🔁',
-      resting: '🔁',
+      resting: '🕑',
     }
     const tint = color[run.mode]
-    const wakes = run.mode === 'resting' ? ` wakes ${clockTime(run.restUntil, await read($, tzAtom))}` : ''
+    const wakes = run.mode === 'resting' ? ` ${clockTime(run.restUntil, await read($, tzAtom))}` : ''
     const label = icon[run.mode] ? `∞ Persistent ${icon[run.mode]}${wakes}` : '∞ Persistent'
     // What the engine and other mods draw here (the mode labels) follows the button.
     const rest = await next(e)

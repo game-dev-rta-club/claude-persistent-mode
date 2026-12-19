@@ -30,7 +30,7 @@ A Claude Code plugin. It brings the idea of Persistent mode, from GPT-6.3 Astra 
 
    If you want less, say so in the request ("in at most 15 minutes", "until 5:00"): Claude records that limit and keeps improving the result until its last minutes, keeping back only what the final check and answer need. Each "keep going" says how much of it is left, and when it passes, one message says so and the run ends.
 
-   While Claude waits on something outside its control, such as a long build, the button shows when it wakes, as in `∞ Persistent 🔁 wakes 10:46`.
+   While Claude waits on something outside its control, such as a long build, the 🔁 on the button gives way to a clock and the time Claude wakes, as in `∞ Persistent 🕑 10:46`.
 
 3. When the run ends, Persistent mode turns off and the button is dim again; your next request is an ordinary one. Click the button again for another run. Clicking it during a run stops that run.
 
@@ -103,7 +103,7 @@ For a project install, run it from that project without `--global`. Progress log
 
 ```sh
 npx skills@latest add --agent claude-code --global --yes \
-  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.3/skills/persistent-mode
+  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.4/skills/persistent-mode
 ```
 
 </details>

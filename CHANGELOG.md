@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 — 2026-12-19
+
+- While a run rests, the button shows a clock and the time Claude wakes in place of the 🔁: `∞ Persistent 🕑 15:35`. The longer `🔁 wakes 15:35` of 0.3.2 did not fit beside the model in the desktop app.
+
 ## 0.3.3 — 2026-12-19
 
 - The button now turns Persistent mode on for one run: your next request runs, and when that run ends, the mode is off again and the button is dim. Click it again for another run. Before, the mode stayed on until you turned it off, so every later request started a run of its own. Esc, the button, a refusal and repeated API errors end a run the same way, and leave the mode off.

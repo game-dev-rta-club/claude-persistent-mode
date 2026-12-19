@@ -268,7 +268,7 @@ test('resting wakes the run at the time asked', async ($, on) => {
   await $.prompt.submit({ text: 'do it' } as never)
   const r = await $.tool.call({ tool: REST, minutes: 10, reason: 'build' } as never)
   expect(JSON.stringify(r)).toContain('Resting until 2026-12-16 07:10:00 UTC (2026-12-16 16:10:00 UTC+09:00)')
-  expect(await label($)).toBe('∞ Persistent 🔁 wakes 16:10')
+  expect(await label($)).toBe('∞ Persistent 🕑 16:10')
   await $.turn.complete(done('t1'))
 
   await clock.advance(9 * 60_000)

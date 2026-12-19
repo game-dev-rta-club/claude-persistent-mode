@@ -23,7 +23,7 @@ body:
     attributes:
       label: Versions
       description: The plugin version, from ~/.claude/skills/persistent-mode/.claude-plugin/plugin.json for a global install, and Claude Code's (`claude --version`).
-      placeholder: persistent-mode 0.3.3, Claude Code 2.1.349
+      placeholder: persistent-mode 0.3.4, Claude Code 2.1.349
     validations:
       required: true
   - type: textarea
