@@ -147,7 +147,7 @@ test('after a compaction the next message carries the instructions again, with t
   expect(briefed(submitted.at(-1))).toBe(false)
 })
 
-test('it stays on: after a run ends, the next request starts another with 24 hours of its own', async ($, on) => {
+test('one run, then off: the next request is an ordinary one; the button starts another run with 24 hours of its own', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
   await press($)
@@ -158,9 +158,17 @@ test('it stays on: after a run ends, the next request starts another with 24 hou
   expect(await isRunning($)).toBe(false)
   expect(await label($)).toBe('∞ Persistent')
 
+  await $.prompt.submit({ text: 'a question' } as never)
+  expect(briefed(submitted.at(-1))).toBe(false)
+  expect(await isRunning($)).toBe(false)
+  await $.turn.complete(done('t2'))
+  await clock.advance(5000)
+  expect(keepGoings(submitted)).toBe(0)
+
   await clock.advance(10 * 60_000)
+  expect(await press($)).toBe('∞ Persistent')
   await $.prompt.submit({ text: 'second' } as never)
-  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:10:00 UTC (2026-12-17 17:10:00 UTC+09:00).')
+  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:10:05 UTC (2026-12-17 17:10:05 UTC+09:00).')
 })
 
 test('finishing is accepted at once, with no questions; no "keep going" follows', async ($, on) => {
@@ -192,9 +200,9 @@ test('past the deadline one message says so, with no final-report demand and no 
   await $.turn.complete(done('t2'))
   await clock.advance(10_000)
   expect(notices(submitted).length).toBe(1)
-  // Still on: the next request runs.
+  // Off again: the next request is an ordinary one.
   await $.prompt.submit({ text: 'next' } as never)
-  expect(briefed(submitted.at(-1))).toBe(true)
+  expect(briefed(submitted.at(-1))).toBe(false)
 })
 
 test('the deadline message waits until the session is idle, and comes once', async ($, on) => {
@@ -224,7 +232,7 @@ test('requests of a run think at max effort; others, and subagents, keep theirs'
   expect(efforts).toEqual(['high', 'max', 'high'])
 })
 
-test('an interruption ends the run; with the mode on, the next request starts a new one', async ($, on) => {
+test('an interruption ends the run and turns the mode off', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
   await press($)
@@ -236,7 +244,8 @@ test('an interruption ends the run; with the mode on, the next request starts a 
   expect(await isRunning($)).toBe(false)
 
   await $.prompt.submit({ text: 'continue, but skip the tests' } as never)
-  expect(submitted.at(-1)).toContain('The deadline for this request is 2026-12-17 08:00:05 UTC (2026-12-17 17:00:05 UTC+09:00).')
+  expect(briefed(submitted.at(-1))).toBe(false)
+  expect(await isRunning($)).toBe(false)
 })
 
 test('pressing the button during a run turns it off', async ($, on) => {
@@ -341,18 +350,19 @@ test('/persistent <request> is one message: the skill text is the instructions a
   expect(submitted.at(-1)).toBe('a normal question')
 })
 
-test('/persistent with the mode on keeps it on afterwards', async ($, on) => {
+test('/persistent with the mode on runs that request, and the mode is off after it', async ($, on) => {
   const { clock, submitted } = engine(on)
   await start($)
   await press($)
   await persistent($, 'first')
+  expect(await label($)).toBe('∞ Persistent 🔁')
   await clock.advance(1000)
   await $.tool.call({ tool: COMPLETE } as never)
   await $.turn.complete(done('t1'))
   expect(await label($)).toBe('∞ Persistent')
   await $.prompt.submit({ text: 'second' } as never)
-  expect(briefed(submitted.at(-1))).toBe(true)
-  expect(await label($)).toBe('∞ Persistent 🔁')
+  expect(briefed(submitted.at(-1))).toBe(false)
+  expect(await isRunning($)).toBe(false)
 })
 
 test('/persistent alone explains itself and starts nothing; other skills are left alone', async ($, on) => {
@@ -534,10 +544,16 @@ test('when the limit passes, one message says so and the run ends; no "keep goin
   ])
   expect(keepGoings(submitted)).toBe(0)
   expect(await isRunning($)).toBe(false)
-  // The mode stays on: the next request is a new run, with no limit.
+  // Off again: the next request is an ordinary one, and no "keep going" follows it.
   await $.prompt.submit({ text: 'next' } as never)
-  await clock.advance(20 * MIN)
   await $.turn.complete(done('t2'))
+  await clock.advance(1000)
+  expect(keepGoings(submitted)).toBe(0)
+  // Turned on again, the next request is a new run, with no limit.
+  await press($)
+  await $.prompt.submit({ text: 'again' } as never)
+  await clock.advance(20 * MIN)
+  await $.turn.complete(done('t3'))
   await clock.advance(1000)
   expect(submitted.at(-1)).toMatch(/^keep going\n\n<current_time_reminder>[^<]*<\/current_time_reminder>$/)
 })

@@ -20,7 +20,7 @@ A Claude Code plugin. It brings the idea of Persistent mode, from GPT-6.3 Astra 
 
 ![How a run goes: click the ∞ Persistent button and send a request, and Claude works on it. Each time its turn ends, the plugin answers with "keep going" and the current time, and Claude works again. The run ends when Claude says the request is done, or when your limit or its 24 hours are up.](assets/flow.svg)
 
-1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange and stays on.
+1. Click **∞ Persistent** in the row under the message box, beside the model. It turns orange: your next request will run in Persistent mode.
 
    <img src="assets/button-on.png" width="323" height="92" alt="The row under the message box in the Claude desktop app: ∞ Persistent in orange, beside the model.">
 
@@ -32,7 +32,7 @@ A Claude Code plugin. It brings the idea of Persistent mode, from GPT-6.3 Astra 
 
    While Claude waits on something outside its control, such as a long build, the button shows when it wakes, as in `∞ Persistent 🔁 wakes 10:46`.
 
-3. When the run ends, the 🔁 goes and the button is orange again; your next request starts a new run. Click it to turn Persistent mode off; that stops a run that is going, too.
+3. When the run ends, Persistent mode turns off and the button is dim again; your next request is an ordinary one. Click the button again for another run. Clicking it during a run stops that run.
 
 Or skip the button: `/persistent <request>` runs that one request in Persistent mode, as a single message, and leaves the mode as it was. It works from any message box, including a new conversation's; sent during a run, it starts a new run on that request.
 
@@ -75,14 +75,14 @@ Claude records the 15-minute limit first, builds a playable version, then keeps 
 - **Finishing** with the `persistent_complete` tool once the request is done; Claude then gives its final answer.
 - **Resting** with `persistent_rest` while a build or a job runs, without using tokens; the run wakes Claude when the time is up.
 
-The 24 hours are a ceiling for safety: they never move. When a run reaches them, the turn in progress is not cut off: once it ends, one message tells Claude the time is up, and no further "keep going" follows. Esc, a refusal, or three API errors in a row end a run too; with the mode on, your next request starts a new one.
+The 24 hours are a ceiling for safety: they never move. When a run reaches them, the turn in progress is not cut off: once it ends, one message tells Claude the time is up, and no further "keep going" follows. Esc, a refusal, or three API errors in a row end a run too, and turn the mode off.
 
 ## Good to know
 
 - **A run can use a lot.** It keeps working for up to 24 hours, every "keep going" is a full turn, and every turn thinks at the highest effort. Say how long you want in the request when you do not need the whole day.
-- **To stop a run,** press Esc while Claude is working: the run ends, and with the mode on, your next request starts a new one. Clicking the button stops a run at any time, a rest included, and turns the mode off.
+- **To stop a run,** press Esc while Claude is working, or click the button at any time, a rest included. Either way the mode is off afterwards.
 - **It does not skip permission prompts.** When Claude needs your approval, the run waits for it like any other conversation. "keep going" is sent only while the session is idle, so it never piles up behind a message that is already waiting.
-- **The mode belongs to the conversation.** The button turns it on in the conversation you click it in, for every request there until you turn it off.
+- **The mode belongs to the conversation.** The button turns it on in the conversation you click it in, for the next request there.
 - **A run survives a restart.** It is kept with the conversation: resume it, and an idle run carries on.
 - **Claude keeps a progress log,** `PERSISTENT_LOG.md`, in the working directory, so the work survives a compaction. Add it to `.gitignore` if you do not want it committed.
 
@@ -103,7 +103,7 @@ For a project install, run it from that project without `--global`. Progress log
 
 ```sh
 npx skills@latest add --agent claude-code --global --yes \
-  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.2/skills/persistent-mode
+  github.com/game-dev-rta-club/claude-persistent-mode/tree/v0.3.3/skills/persistent-mode
 ```
 
 </details>

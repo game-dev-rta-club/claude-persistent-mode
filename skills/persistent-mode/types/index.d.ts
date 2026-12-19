@@ -1,16 +1,12 @@
 /**
- * `off`: nothing happens. `on`: the next request from the person starts a run.
+ * `off`: nothing happens. `on`: the next request from the person starts a run;
+ * when that run ends, the mode is off again.
  * `working` / `resting`: a run is going (resting waits without tokens).
  */
 export type PersistentMode = 'off' | 'on' | 'working' | 'resting'
 
 export type PersistentRun = {
   mode: PersistentMode
-  /**
-   * Whether the mode stays on after a run ends, so that the next request runs
-   * too: the button turns it on this way; a one-shot `/persistent` does not.
-   */
-  isSticky: boolean
   /** The run's deadline, 24 hours after its request, ms since the epoch; 0 outside a run. */
   endAt: number
   /** When the run's request arrived; 0 outside a run. */

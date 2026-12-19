@@ -1,9 +1,9 @@
 // Persistent mode for Claude Code.
 //
-// The "∞ Persistent" button in the row under the message box turns it on, and
-// it stays on until pressed again: each request the person sends then runs
-// with a 24-hour budget of its own. `/persistent <request>`, a skill, runs one
-// request that way. The request that starts a run carries the persistent
+// The "∞ Persistent" button in the row under the message box turns it on for
+// one run: the next request the person sends runs with a 24-hour budget of its
+// own, and when that run ends the mode is off again. `/persistent <request>`,
+// a skill, runs one request that way without the button. The request that starts a run carries the persistent
 // instructions; while it goes, every tool result carries the current time,
 // requests think at the highest effort, and every turn that ends is answered
 // with "keep going". The run ends when the model calls persistent_complete,
@@ -46,7 +46,6 @@ const NAMES = { complete: FULL_COMPLETE, rest: FULL_REST, limit: FULL_LIMIT }
 
 const IDLE: PersistentRun = {
   mode: 'off' as const,
-  isSticky: false,
   isBriefed: false,
   endAt: 0,
   startedAt: 0,
@@ -60,14 +59,14 @@ const IDLE: PersistentRun = {
 
 // Change the tag when PersistentRun's fields change: a value stored by an
 // earlier version is then read as IDLE.
-const runAtom = atom({ plugin: 'persistent-mode', key: 'run' } as const, IDLE, { shape: 'run-2' })
+const runAtom = atom({ plugin: 'persistent-mode', key: 'run' } as const, IDLE, { shape: 'run-3' })
 const tzAtom = atom({ plugin: 'persistent-mode', key: 'tz' } as const, 0)
 
 /** The skill that runs one request in Persistent mode, `/persistent <request>`. */
 const SKILL = 'persistent'
 
 const USAGE =
-  'The user typed /persistent without a request. Persistent mode has not started. Tell them, in their language, to type the request after the command (for example: /persistent build the level editor in at most two hours), and that the ∞ Persistent button keeps the mode on for every request. Do nothing else.'
+  'The user typed /persistent without a request. Persistent mode has not started. Tell them, in their language, to type the request after the command (for example: /persistent build the level editor in at most two hours), and that the ∞ Persistent button runs their next request in Persistent mode. Do nothing else.'
 
 const isLive = (run: PersistentRun) => run.mode === 'working' || run.mode === 'resting'
 
@@ -120,12 +119,12 @@ function setRun($: EngineInterface, change: (run: PersistentRun) => PersistentRu
 }
 
 /** A new run on the request that just arrived, with 24 hours of its own. */
-async function startRun($: EngineInterface, isSticky: boolean, note: string) {
+async function startRun($: EngineInterface, note: string) {
   wakeTimer?.cancel()
   nextTimer?.cancel()
   await refreshTz($)
   const now = await $.clock.now()
-  await setRun($, () => ({ ...IDLE, mode: 'working' as const, isSticky, endAt: now + DAY, startedAt: now, note }))
+  await setRun($, () => ({ ...IDLE, mode: 'working' as const, endAt: now + DAY, startedAt: now, note }))
 }
 
 /** The instructions for the run that is going, as the model reads them. */
@@ -137,20 +136,20 @@ async function briefing($: EngineInterface) {
   return instructions(run, tz, NAMES)
 }
 
-/** The run is over: the mode stays on for the next request if the button turned it on. */
+/** The run is over, and the mode with it: the button turns it on again for another run. */
 async function endRun($: EngineInterface, note: string) {
   wakeTimer?.cancel()
   nextTimer?.cancel()
-  await setRun($, r => ({ ...IDLE, mode: r.isSticky ? ('on' as const) : ('off' as const), isSticky: r.isSticky, note }))
+  await setRun($, () => ({ ...IDLE, note }))
 }
 
-/** The ∞ button: on until pressed again; pressed during a run, that run stops too. */
+/** The ∞ button: on for the next request's run; pressed again, off, and a run that is going stops. */
 async function toggle($: EngineInterface) {
   const run = await read($, runAtom)
   wakeTimer?.cancel()
   nextTimer?.cancel()
   if (run.mode === 'off') {
-    await setRun($, () => ({ ...IDLE, mode: 'on' as const, isSticky: true, note: 'turned on' }))
+    await setRun($, () => ({ ...IDLE, mode: 'on' as const, note: 'turned on' }))
   } else {
     await setRun($, () => ({ ...IDLE, note: 'turned off' }))
   }
@@ -286,7 +285,7 @@ export const register: Register = on => {
     const run = await read($, runAtom)
     const isFromPerson = isPersonal((e.origin as { kind?: string } | undefined)?.kind)
     if (run.mode === 'on' && isFromPerson) {
-      await startRun($, run.isSticky, 'started')
+      await startRun($, 'started')
     } else if (run.mode === 'resting') {
       // Anything that starts a turn ends the rest: you, a background task's
       // report, a hook. Its wake-up would only arrive late, queued behind it.
@@ -313,8 +312,7 @@ export const register: Register = on => {
     if (!isOurs) return next(e)
     const request = e.text.trim()
     if (!request) return { text: USAGE }
-    const run = await read($, runAtom)
-    await startRun($, run.isSticky && run.mode !== 'off', 'started by /persistent')
+    await startRun($, 'started by /persistent')
 
     return { text: [await briefing($), reminder(await $.clock.now(), await read($, tzAtom)), `The request:\n\n${request}`].join('\n\n') }
   })
@@ -410,8 +408,7 @@ export const register: Register = on => {
     const run = await read($, runAtom)
     if (!isLive(run)) return result
 
-    // Esc or a refusal ends the run, a rest included; with the mode on, the
-    // person's next request starts a new one.
+    // Esc or a refusal ends the run, a rest included, and the mode is off again.
     if (e.reason === 'aborted' || e.isAborted) {
       await endRun($, 'stopped by an interruption')
 

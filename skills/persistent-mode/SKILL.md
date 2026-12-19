@@ -10,8 +10,9 @@ user-invocable: false
 Persistent mode is the Claude Code plugin beside this file. It adds a
 "∞ Persistent" button to the row under the message box, beside the model.
 
-- Click the button (orange: it stays on), then send requests. Each
-  request runs (green, with 🔁) with 24 hours of its own. That ceiling never moves.
+- Click the button (orange), then send a request. That request runs (green,
+  with 🔁) with 24 hours of its own; that ceiling never moves. When the run
+  ends, the mode is off again: click the button for another run.
   While a run rests, the button also shows when it wakes ("wakes 10:46").
 - A shorter limit the user names ("in at most 15 minutes", "until 5:00") is
   recorded with `persistent_limit`. Claude keeps improving the result until
@@ -30,8 +31,7 @@ Persistent mode is the Claude Code plugin beside this file. It adds a
   as one message: the instructions and the request together; sent during a
   run, it starts a new run on that request. Alone, it only explains itself.
   Clicking the button again turns the mode off and stops any run. Esc, a
-  refusal or three API errors in a row end a run; with the mode on, the
-  user's next request starts a new one.
+  refusal or three API errors in a row end a run and turn the mode off.
 - "keep going" needs the app or the terminal: in a headless run (`claude -p`)
   nothing follows the first turn.
 - The run is kept with the conversation, so a resume brings it back. Claude
